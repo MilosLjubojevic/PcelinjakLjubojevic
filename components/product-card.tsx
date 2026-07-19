@@ -1,12 +1,9 @@
 "use client"
 
-declare global {
-  interface Window { gtag: (...args: unknown[]) => void }
-}
-
 import { useState, useCallback } from "react"
 import Image from "next/image"
 import { useCart } from "@/lib/cart-context"
+import { trackEvent } from "@/lib/analytics"
 import { BLUR_DATA_URL } from "@/lib/image-utils"
 import type { ProductWithOptions } from "@/lib/types/database"
 import { Button } from "@/components/ui/button"
@@ -38,19 +35,17 @@ export function ProductCard({ product }: { product: ProductWithOptions }) {
   const handleAdd = () => {
     if (!selectedOption) return
     addItem(product, selectedOption, quantity)
-    if (typeof window.gtag === "function") {
-      const unitPrice = parseFloat(selectedOption.price) || 0
-      window.gtag("event", "add_to_cart", {
-        currency: "BAM",
-        value: unitPrice * quantity,
-        items: [{
-          item_id: String(product.id),
-          item_name: product.product_name,
-          price: unitPrice,
-          quantity,
-        }],
-      })
-    }
+    const unitPrice = parseFloat(selectedOption.price) || 0
+    trackEvent("add_to_cart", {
+      currency: "BAM",
+      value: unitPrice * quantity,
+      items: [{
+        item_id: String(product.id),
+        item_name: product.product_name,
+        price: unitPrice,
+        quantity,
+      }],
+    })
     toast.success(`${product.product_name} dodan u korpu`)
     setQuantity(1)
   }

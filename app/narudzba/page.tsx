@@ -1,13 +1,10 @@
 "use client"
 
-declare global {
-  interface Window { gtag: (...args: unknown[]) => void }
-}
-
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { useCart, SHIPPING_COST } from "@/lib/cart-context"
+import { trackEvent } from "@/lib/analytics"
 import { parsePrice } from "@/lib/types/database"
 import { placeOrder } from "./actions"
 import { SiteHeader } from "@/components/site-header"
@@ -48,8 +45,7 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     if (items.length === 0) return
-    if (typeof window.gtag !== "function") return
-    window.gtag("event", "begin_checkout", {
+    trackEvent("begin_checkout", {
       currency: "BAM",
       value: totalPrice + SHIPPING_COST,
       items: items.map((item) => ({
@@ -77,20 +73,18 @@ export default function CheckoutPage() {
           quantity: item.quantity,
         })),
       })
-      if (typeof window.gtag === "function") {
-        window.gtag("event", "purchase", {
-          transaction_id: String(orderId),
-          value: totalPrice + SHIPPING_COST,
-          currency: "BAM",
-          shipping: SHIPPING_COST,
-          items: items.map((item) => ({
-            item_id: String(item.product.id),
-            item_name: item.product.product_name,
-            price: parsePrice(item.priceOption.price),
-            quantity: item.quantity,
-          })),
-        })
-      }
+      trackEvent("purchase", {
+        transaction_id: String(orderId),
+        value: totalPrice + SHIPPING_COST,
+        currency: "BAM",
+        shipping: SHIPPING_COST,
+        items: items.map((item) => ({
+          item_id: String(item.product.id),
+          item_name: item.product.product_name,
+          price: parsePrice(item.priceOption.price),
+          quantity: item.quantity,
+        })),
+      })
       clearCart()
       router.push("/narudzba/uspjesno")
     } catch (err) {

@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from 'next'
+import { Suspense } from 'react'
 import { DM_Sans, Playfair_Display } from 'next/font/google'
 import Script from 'next/script'
 import { CartProvider } from '@/lib/cart-context'
 import { BASE_URL } from '@/lib/constants'
 import { Toaster } from '@/components/ui/sonner'
+import { AnalyticsTracker } from '@/components/analytics-tracker'
 import './globals.css'
 
 const dmSans = DM_Sans({ subsets: ["latin"], variable: "--font-dm-sans" });
@@ -68,6 +70,9 @@ export default function RootLayout({
             gtag('config', 'AW-964-424-1033');
           `}
         </Script>
+        <Suspense>
+          <AnalyticsTracker />
+        </Suspense>
         <CartProvider>
           {children}
         </CartProvider>

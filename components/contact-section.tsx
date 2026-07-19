@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
 import { sendContactEmail } from "@/app/contact/actions"
+import { trackEvent } from "@/lib/analytics"
 
 export function ContactSection() {
   const [sending, setSending] = useState(false)
@@ -32,6 +33,7 @@ export function ContactSection() {
     setSending(false)
 
     if (result.success) {
+      trackEvent("generate_lead", { form_name: "contact" })
       toast.success("Poruka je uspješno poslana!")
       form.reset()
     } else {

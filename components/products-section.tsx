@@ -1,8 +1,11 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { BLUR_DATA_URL } from "@/lib/image-utils";
+import { trackEvent } from "@/lib/analytics";
 
 const products = [
   {
@@ -81,7 +84,18 @@ export function ProductsSection() {
                   className="mt-6 w-full bg-primary text-primary-foreground hover:bg-primary/90"
                   asChild
                 >
-                  <Link href={product.href}>Pogledaj Proizvod</Link>
+                  <Link
+                    href={product.href}
+                    onClick={() =>
+                      trackEvent("select_content", {
+                        content_type: "product_category",
+                        item_id: product.href,
+                        item_name: product.name,
+                      })
+                    }
+                  >
+                    Pogledaj Proizvod
+                  </Link>
                 </Button>
               </CardContent>
             </Card>
