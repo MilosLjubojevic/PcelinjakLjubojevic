@@ -1,76 +1,81 @@
 "use server"
 
-import { createClient } from "@/lib/supabase/server"
+import { z } from "zod"
+import { requireAdmin } from "@/lib/supabase/admin-guard"
 import { revalidatePath } from "next/cache"
 
-export async function createProduct(formData: {
-  product_name: string
-  desc: string
-  image: string
-  alt: string
-  type: string
-  priceOptions: { size: string; price: string; stock: number }[]
-}) {
-  const supabase = await createClient()
+const priceOptionSchema = z.object({
+  id: z.number().int().positive().optional(),
+  size: z.coerce.number().positive("Težina mora biti veća od 0").transform(String),
+  price: z.coerce.number().positive("Cijena mora biti veća od 0").transform(String),
+  stock: z.number().int().min(0, "Zaliha ne može biti negativna"),
+})
+
+const productSchema = z.object({
+  product_name: z.string().trim().min(1, "Naziv je obavezan"),
+  desc: z.string().trim(),
+  image: z.string().trim(),
+  alt: z.string().trim(),
+  type: z.string().trim().min(1),
+  priceOptions: z
+    .array(priceOptionSchema)
+    .min(1, "Potrebna je barem jedna opcija cijene sa cijenom i zalihom"),
+})
+
+export async function createProduct(formData: unknown) {
+  const supabase = await requireAdmin()
+  const parsed = productSchema.safeParse(formData)
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Neispravni podaci o proizvodu.")
+  }
+  const data = parsed.data
 
   const { data: product, error } = await supabase
     .from("Products")
     .insert({
-      product_name: formData.product_name,
-      desc: formData.desc,
-      image: formData.image,
-      alt: formData.alt,
-      type: formData.type,
+      product_name: data.product_name,
+      desc: data.desc,
+      image: data.image,
+      alt: data.alt,
+      type: data.type,
     })
     .select()
     .single()
 
   if (error) throw new Error(error.message)
 
-  if (formData.priceOptions.length > 0) {
-    const { error: optError } = await supabase
-      .from("Product_price_options")
-      .insert(
-        formData.priceOptions.map((opt) => ({
-          product_id: product.id,
-          size: opt.size,
-          price: opt.price,
-          stock: opt.stock,
-        }))
-      )
-    if (optError) throw new Error(optError.message)
-  }
+  const { error: optError } = await supabase
+    .from("Product_price_options")
+    .insert(
+      data.priceOptions.map((opt) => ({
+        product_id: product.id,
+        size: opt.size,
+        price: opt.price,
+        stock: opt.stock,
+      }))
+    )
+  if (optError) throw new Error(optError.message)
 
   revalidatePath("/admin")
   revalidatePath("/proizvodi")
 }
 
-export async function updateProduct(
-  id: number,
-  formData: {
-    product_name: string
-    desc: string
-    image: string
-    alt: string
-    type: string
-    priceOptions: {
-      id?: number
-      size: string
-      price: string
-      stock: number
-    }[]
+export async function updateProduct(id: number, formData: unknown) {
+  const supabase = await requireAdmin()
+  const parsed = productSchema.safeParse(formData)
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Neispravni podaci o proizvodu.")
   }
-) {
-  const supabase = await createClient()
+  const data = parsed.data
 
   const { error } = await supabase
     .from("Products")
     .update({
-      product_name: formData.product_name,
-      desc: formData.desc,
-      image: formData.image,
-      alt: formData.alt,
-      type: formData.type,
+      product_name: data.product_name,
+      desc: data.desc,
+      image: data.image,
+      alt: data.alt,
+      type: data.type,
     })
     .eq("id", id)
 
@@ -79,26 +84,24 @@ export async function updateProduct(
   // Delete existing price options and re-insert
   await supabase.from("Product_price_options").delete().eq("product_id", id)
 
-  if (formData.priceOptions.length > 0) {
-    const { error: optError } = await supabase
-      .from("Product_price_options")
-      .insert(
-        formData.priceOptions.map((opt) => ({
-          product_id: id,
-          size: opt.size,
-          price: opt.price,
-          stock: opt.stock,
-        }))
-      )
-    if (optError) throw new Error(optError.message)
-  }
+  const { error: optError } = await supabase
+    .from("Product_price_options")
+    .insert(
+      data.priceOptions.map((opt) => ({
+        product_id: id,
+        size: opt.size,
+        price: opt.price,
+        stock: opt.stock,
+      }))
+    )
+  if (optError) throw new Error(optError.message)
 
   revalidatePath("/admin")
   revalidatePath("/proizvodi")
 }
 
 export async function deleteProduct(id: number) {
-  const supabase = await createClient()
+  const supabase = await requireAdmin()
 
   await supabase.from("Product_price_options").delete().eq("product_id", id)
 
@@ -110,7 +113,7 @@ export async function deleteProduct(id: number) {
 }
 
 export async function updateOrderSent(orderId: number, sent: boolean) {
-  const supabase = await createClient()
+  const supabase = await requireAdmin()
 
   const { error } = await supabase
     .from("Orders")
@@ -123,7 +126,7 @@ export async function updateOrderSent(orderId: number, sent: boolean) {
 }
 
 export async function deleteOrder(orderId: number) {
-  const supabase = await createClient()
+  const supabase = await requireAdmin()
 
   const { data: order, error: orderFetchError } = await supabase
     .from("Orders")

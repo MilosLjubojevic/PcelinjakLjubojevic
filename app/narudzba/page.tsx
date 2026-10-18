@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { useCart, SHIPPING_COST } from "@/lib/cart-context"
 import { trackEvent } from "@/lib/analytics"
-import { parsePrice } from "@/lib/types/database"
+import { parsePrice, formatWeight } from "@/lib/types/database"
 import { placeOrder } from "./actions"
+import { TurnstileWidget } from "@/components/turnstile-widget"
 import { SiteHeader } from "@/components/site-header"
 import { SiteFooter } from "@/components/site-footer"
 import { Button } from "@/components/ui/button"
@@ -34,6 +35,7 @@ export default function CheckoutPage() {
   const router = useRouter()
   const { items, totalPrice, clearCart } = useCart()
   const [submitting, setSubmitting] = useState(false)
+  const [turnstileToken, setTurnstileToken] = useState("")
 
   const {
     register,
@@ -67,6 +69,7 @@ export default function CheckoutPage() {
     try {
       const { orderId } = await placeOrder({
         ...data,
+        turnstileToken,
         items: items.map((item) => ({
           product_id: item.product.id,
           product_price_option: item.priceOption.id,
@@ -220,6 +223,7 @@ export default function CheckoutPage() {
                           )}
                         </div>
                       </div>
+                      <TurnstileWidget onVerify={setTurnstileToken} />
                       <Button
                         type="submit"
                         disabled={submitting}
@@ -253,7 +257,7 @@ export default function CheckoutPage() {
                               {item.product.product_name}
                             </p>
                             <p className="text-xs text-muted-foreground">
-                              {item.priceOption.size} x{item.quantity}
+                              {formatWeight(item.priceOption.size)} x{item.quantity}
                             </p>
                           </div>
                           <p className="font-medium">

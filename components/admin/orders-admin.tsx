@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { updateOrderSent, deleteOrder } from "@/app/admin/actions"
 import type { OrderWithItems } from "@/lib/types/database"
-import { parsePrice } from "@/lib/types/database"
+import { parsePrice, formatPrice, formatWeight } from "@/lib/types/database"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -274,8 +274,8 @@ export function OrdersAdmin({ orders }: { orders: OrderWithItems[] }) {
                           {item.Products?.product_name ?? `Proizvod #${item.product_id}`}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {item.Product_price_options?.size} &middot;{" "}
-                          {item.Product_price_options?.price}
+                          {formatWeight(item.Product_price_options?.size ?? "0")} &middot;{" "}
+                          {formatPrice(item.Product_price_options?.price ?? "0")}
                         </p>
                       </div>
                       <div className="text-right">

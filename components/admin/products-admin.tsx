@@ -4,7 +4,7 @@ import { useState, useRef } from "react"
 import Image from "next/image"
 import { createClient } from "@/lib/supabase/client"
 import { createProduct, updateProduct, deleteProduct } from "@/app/admin/actions"
-import type { ProductWithOptions, ProductPriceOption } from "@/lib/types/database"
+import { parsePrice, type ProductWithOptions, type ProductPriceOption } from "@/lib/types/database"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -92,8 +92,10 @@ export function ProductsAdmin({
       type: product.type,
       priceOptions: product.Product_price_options.map((o) => ({
         id: o.id,
-        size: o.size,
-        price: o.price,
+        // Normalize legacy text (e.g. "1 kg" / "15 KM") down to a bare
+        // number so it populates the number inputs correctly.
+        size: o.size ? String(parsePrice(o.size)) : "",
+        price: o.price ? String(parsePrice(o.price)) : "",
         stock: o.stock,
       })),
     })
@@ -102,7 +104,27 @@ export function ProductsAdmin({
     setDialogOpen(true)
   }
 
+  const validateForm = (): string | null => {
+    if (form.priceOptions.length === 0) {
+      return "Dodajte barem jednu opciju cijene sa cijenom i zalihom."
+    }
+    for (const opt of form.priceOptions) {
+      if (!(parseFloat(opt.size) > 0)) return "Svaka opcija mora imati težinu veću od 0."
+      if (!(parseFloat(opt.price) > 0)) return "Svaka opcija mora imati cijenu veću od 0."
+      if (opt.stock === undefined || opt.stock === null || opt.stock < 0) {
+        return "Svaka opcija mora imati zalihu (0 ili više)."
+      }
+    }
+    return null
+  }
+
   const handleSubmit = async () => {
+    const validationError = validateForm()
+    if (validationError) {
+      toast.error(validationError)
+      return
+    }
+
     setLoading(true)
     try {
       let imageUrl = form.image
@@ -407,29 +429,36 @@ export function ProductsAdmin({
                 {form.priceOptions.map((opt, i) => (
                   <div key={i} className="flex items-end gap-2">
                     <div className="flex-1">
-                      <Label className="text-xs">Veličina</Label>
+                      <Label className="text-xs">Težina (kg)</Label>
                       <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
                         value={opt.size}
                         onChange={(e) =>
                           updatePriceOption(i, "size", e.target.value)
                         }
-                        placeholder="1 kg"
+                        placeholder="1"
                       />
                     </div>
                     <div className="flex-1">
-                      <Label className="text-xs">Cijena</Label>
+                      <Label className="text-xs">Cijena (KM)</Label>
                       <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
                         value={opt.price}
                         onChange={(e) =>
                           updatePriceOption(i, "price", e.target.value)
                         }
-                        placeholder="15 KM"
+                        placeholder="15"
                       />
                     </div>
                     <div className="w-20">
                       <Label className="text-xs">Zaliha</Label>
                       <Input
                         type="number"
+                        min="0"
                         value={opt.stock}
                         onChange={(e) =>
                           updatePriceOption(i, "stock", parseInt(e.target.value) || 0)
@@ -457,7 +486,7 @@ export function ProductsAdmin({
 
             <Button
               onClick={handleSubmit}
-              disabled={loading || !form.product_name}
+              disabled={loading || !form.product_name || validateForm() !== null}
               className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
             >
               {loading
@@ -466,6 +495,11 @@ export function ProductsAdmin({
                   ? "Sačuvaj Izmjene"
                   : "Kreiraj Proizvod"}
             </Button>
+            {validateForm() && form.product_name && (
+              <p className="text-center text-xs text-muted-foreground">
+                {validateForm()}
+              </p>
+            )}
           </div>
         </DialogContent>
       </Dialog>

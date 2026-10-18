@@ -4,7 +4,10 @@ import { createClient } from "@/lib/supabase/server"
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get("code")
-  const next = searchParams.get("next") ?? "/admin"
+  const rawNext = searchParams.get("next") ?? "/admin"
+  // Only allow same-site relative paths — reject absolute/protocol-relative
+  // URLs so this can't be used as an open redirect.
+  const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/admin"
 
   if (code) {
     const supabase = await createClient()

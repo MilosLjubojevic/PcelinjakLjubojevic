@@ -3,7 +3,7 @@
 import Link from "next/link"
 import Image from "next/image"
 import { useCart, SHIPPING_COST } from "@/lib/cart-context"
-import { parsePrice } from "@/lib/types/database"
+import { parsePrice, formatWeight } from "@/lib/types/database"
 import { BLUR_DATA_URL } from "@/lib/image-utils"
 import { getSerbianItemLabel } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -132,7 +132,7 @@ export function CartSheet() {
                               </Button>
                             </div>
                             <p className="mt-0.5 text-xs text-muted-foreground">
-                              {item.priceOption.size}
+                              {formatWeight(item.priceOption.size)}
                             </p>
                           </div>
 

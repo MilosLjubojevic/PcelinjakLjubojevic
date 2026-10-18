@@ -1,11 +1,17 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useState, useCallback, useEffect } from "react"
 import Image from "next/image"
 import { useCart } from "@/lib/cart-context"
+import { createClient } from "@/lib/supabase/client"
 import { trackEvent } from "@/lib/analytics"
 import { BLUR_DATA_URL } from "@/lib/image-utils"
-import type { ProductWithOptions } from "@/lib/types/database"
+import {
+  formatPrice,
+  formatWeight,
+  type ProductWithOptions,
+  type ProductPriceOption,
+} from "@/lib/types/database"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
@@ -20,13 +26,48 @@ import { toast } from "sonner"
 
 export function ProductCard({ product }: { product: ProductWithOptions }) {
   const { addItem } = useCart()
-  const options = product.Product_price_options ?? []
+  const [options, setOptions] = useState(product.Product_price_options ?? [])
   const [selectedOptionId, setSelectedOptionId] = useState<string>(
     options[0]?.id?.toString() ?? ""
   )
   const [quantity, setQuantity] = useState(1)
   const [imageLoaded, setImageLoaded] = useState(false)
   const handleImageLoad = useCallback(() => setImageLoaded(true), [])
+
+  // Keep stock numbers live — another customer finishing checkout (or an
+  // admin edit) should be reflected here without a page reload.
+  useEffect(() => {
+    const supabase = createClient()
+    const channel = supabase
+      .channel(`product-price-options-${product.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "Product_price_options",
+          filter: `product_id=eq.${product.id}`,
+        },
+        (payload) => {
+          setOptions((prev) => {
+            if (payload.eventType === "DELETE") {
+              const deletedId = (payload.old as { id?: number }).id
+              return prev.filter((o) => o.id !== deletedId)
+            }
+            const updated = payload.new as ProductPriceOption
+            const exists = prev.some((o) => o.id === updated.id)
+            return exists
+              ? prev.map((o) => (o.id === updated.id ? updated : o))
+              : [...prev, updated]
+          })
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [product.id])
 
   const selectedOption = options.find(
     (o) => o.id.toString() === selectedOptionId
@@ -87,12 +128,28 @@ export function ProductCard({ product }: { product: ProductWithOptions }) {
               <SelectContent>
                 {options.map((opt) => (
                   <SelectItem key={opt.id} value={opt.id.toString()}>
-                    {opt.size} — {opt.price}
+                    {formatWeight(opt.size)} — {formatPrice(opt.price)}
                     {opt.stock <= 0 && " (Nema na stanju)"}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
+
+            {selectedOption && (
+              <p
+                className={`text-xs font-medium ${
+                  selectedOption.stock <= 0
+                    ? "text-destructive"
+                    : selectedOption.stock <= 5
+                      ? "text-accent"
+                      : "text-muted-foreground"
+                }`}
+              >
+                {selectedOption.stock <= 0
+                  ? "Nema na stanju"
+                  : `Preostalo na stanju: ${selectedOption.stock} kom`}
+              </p>
+            )}
 
             {/* Quantity */}
             <div className="flex items-center gap-2">

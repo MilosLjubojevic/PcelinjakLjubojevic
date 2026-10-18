@@ -59,7 +59,25 @@ export type CartItem = {
   quantity: number
 }
 
-export function parsePrice(priceText: string): number {
-  const num = priceText.replace(/[^0-9.,]/g, "").replace(",", ".")
+function extractNumber(text: string): number {
+  const num = text.replace(/[^0-9.,]/g, "").replace(",", ".")
   return parseFloat(num) || 0
+}
+
+export function parsePrice(priceText: string): number {
+  return extractNumber(priceText)
+}
+
+/** Always renders as "<amount> KM", regardless of whether the stored text already includes a currency label. */
+export function formatPrice(priceText: string): string {
+  const amount = extractNumber(priceText)
+  const formatted = Number.isInteger(amount) ? amount.toString() : amount.toFixed(2)
+  return `${formatted} KM`
+}
+
+/** Always renders as "<amount> kg" — weight unit is hardcoded, admins only enter the number. */
+export function formatWeight(sizeText: string): string {
+  const amount = extractNumber(sizeText)
+  const formatted = Number.isInteger(amount) ? amount.toString() : amount.toFixed(2)
+  return `${formatted} kg`
 }

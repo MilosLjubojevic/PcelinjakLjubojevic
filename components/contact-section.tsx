@@ -9,9 +9,11 @@ import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
 import { sendContactEmail } from "@/app/contact/actions"
 import { trackEvent } from "@/lib/analytics"
+import { TurnstileWidget } from "@/components/turnstile-widget"
 
 export function ContactSection() {
   const [sending, setSending] = useState(false)
+  const [turnstileToken, setTurnstileToken] = useState("")
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -29,7 +31,13 @@ export function ContactSection() {
     }
 
     setSending(true)
-    const result = await sendContactEmail({ firstName, lastName, email, message })
+    const result = await sendContactEmail({
+      firstName,
+      lastName,
+      email,
+      message,
+      turnstileToken,
+    })
     setSending(false)
 
     if (result.success) {
@@ -110,6 +118,8 @@ export function ContactSection() {
                   className="bg-card border-border resize-none"
                 />
               </div>
+
+              <TurnstileWidget onVerify={setTurnstileToken} />
 
               <Button
                 type="submit"

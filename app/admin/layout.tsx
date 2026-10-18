@@ -1,5 +1,4 @@
-import { createClient } from "@/lib/supabase/server"
-import { redirect } from "next/navigation"
+import { requireAdminPage } from "@/lib/supabase/admin-guard"
 import { AdminNav } from "@/components/admin/admin-nav"
 
 export default async function AdminLayout({
@@ -7,16 +6,11 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode
 }) {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) redirect("/login")
+  const { email } = await requireAdminPage()
 
   return (
     <div className="min-h-screen bg-background">
-      <AdminNav userEmail={user.email!} />
+      <AdminNav userEmail={email} />
       <main className="mx-auto max-w-7xl px-6 py-8">{children}</main>
     </div>
   )
