@@ -4,7 +4,7 @@ export type Product = {
   desc: string
   image: string
   alt: string
-  type: string // "med" | "polen" | "matice"
+  type: string // "med" | "polen" (matice are Lično preuzimanje, not DB products)
 }
 
 export type ProductPriceOption = {
@@ -28,6 +28,8 @@ export type Order = {
   city: string
   phone: string
   email: string
+  /** Cijena dostave charged on this order (KM). Null only if the column predates the shipping migration. */
+  shipping_cost: number | null
   sent: boolean
 }
 
@@ -71,13 +73,21 @@ export function parsePrice(priceText: string): number {
 /** Always renders as "<amount> KM", regardless of whether the stored text already includes a currency label. */
 export function formatPrice(priceText: string): string {
   const amount = extractNumber(priceText)
-  const formatted = Number.isInteger(amount) ? amount.toString() : amount.toFixed(2)
+  const formatted = Number.isInteger(amount) ? amount.toString() : amount.toFixed(2).replace(".", ",")
   return `${formatted} KM`
 }
 
 /** Always renders as "<amount> kg" — weight unit is hardcoded, admins only enter the number. */
 export function formatWeight(sizeText: string): string {
   const amount = extractNumber(sizeText)
-  const formatted = Number.isInteger(amount) ? amount.toString() : amount.toFixed(2)
+  // 0.5 → "0,5", 0.45 → "0,45" (local decimal comma, no trailing zeros)
+  const formatted = Number.isInteger(amount)
+    ? amount.toString()
+    : parseFloat(amount.toFixed(2)).toString().replace(".", ",")
   return `${formatted} kg`
+}
+
+/** Numeric total → "44,00 KM" (used for cart and checkout sums). */
+export function formatKM(amount: number): string {
+  return `${amount.toFixed(2).replace(".", ",")} KM`
 }

@@ -3,10 +3,9 @@
 import { Resend } from "resend"
 import { z } from "zod"
 import { verifyTurnstile } from "@/lib/turnstile"
+import { site } from "@/lib/site-config"
 
 const resend = new Resend(process.env.RESEND_API_KEY)
-
-const TO_EMAIL = "milos.ljubojevic36@gmail.com"
 
 const contactSchema = z.object({
   firstName: z.string().trim().min(1).max(100),
@@ -39,8 +38,8 @@ export async function sendContactEmail(data: unknown) {
 
   try {
     await resend.emails.send({
-      from: "Pčelinjak Ljubojević <kontakt@pcelinjakljubojevicbijeljina.com>",
-      to: TO_EMAIL,
+      from: site.emailFrom,
+      to: site.email,
       replyTo: email,
       subject: `Nova poruka od ${escapeHtml(firstName)} ${escapeHtml(lastName)} — Pčelinjak Ljubojević`,
       html: `

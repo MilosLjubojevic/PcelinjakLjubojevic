@@ -10,6 +10,11 @@ import {
 } from "react"
 import type { CartItem, Product, ProductPriceOption } from "@/lib/types/database"
 import { parsePrice } from "@/lib/types/database"
+import {
+  calculateShipping,
+  type ShippingConfig,
+  type ShippingQuote,
+} from "@/lib/shipping"
 
 type CartContextType = {
   items: CartItem[]
@@ -24,15 +29,21 @@ type CartContextType = {
   clearCart: () => void
   totalItems: number
   totalPrice: number
+  /** Cijena dostave preview for the current cart (the server recomputes it on order). */
+  shipping: ShippingQuote
 }
 
 const CartContext = createContext<CartContextType | null>(null)
 
 const CART_KEY = "pcelinjak-cart"
 
-export const SHIPPING_COST = 15
-
-export function CartProvider({ children }: { children: ReactNode }) {
+export function CartProvider({
+  children,
+  shippingConfig,
+}: {
+  children: ReactNode
+  shippingConfig: ShippingConfig
+}) {
   const [items, setItems] = useState<CartItem[]>([])
   const [hydrated, setHydrated] = useState(false)
 
@@ -103,6 +114,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     (sum, i) => sum + parsePrice(i.priceOption.price) * i.quantity,
     0
   )
+  // Option `size` is the weight in kg; one Order is priced by its total weight.
+  const totalWeight = items.reduce(
+    (sum, i) => sum + parsePrice(i.priceOption.size) * i.quantity,
+    0
+  )
+  const shipping = calculateShipping(totalWeight, totalPrice, shippingConfig)
 
   return (
     <CartContext.Provider
@@ -115,6 +132,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         clearCart,
         totalItems,
         totalPrice,
+        shipping,
       }}
     >
       {children}

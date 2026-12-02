@@ -31,6 +31,7 @@ import { posts, getPostBySlug, type BlogPost } from "@/lib/blog-data"
 import { ArrowRight } from "lucide-react"
 import type { Metadata } from "next"
 import { BASE_URL } from "@/lib/constants"
+import { faqJsonLd, ogDefaults, parseFaqStrings } from "@/lib/seo"
 
 function parseInlineLinks(text: string): React.ReactNode {
   const linkRegex = /\[([^\]]+)\]\(([^)]+)\)/g
@@ -117,14 +118,16 @@ export async function generateMetadata({
   const post = getPostBySlug(slug)
   if (!post) return {}
   return {
-    title: `${post.title} | Pčelinjak Ljubojević`,
-    description: post.excerpt,
+    title: post.seoTitle ?? post.title,
+    description: post.seoDescription ?? post.excerpt,
     openGraph: {
+      ...ogDefaults,
       title: post.title,
-      description: post.excerpt,
+      description: post.seoDescription ?? post.excerpt,
       type: "article",
       publishedTime: post.date,
       modifiedTime: post.lastModified ?? post.date,
+      url: `/blog/${slug}`,
       images: [{ url: post.heroImage, alt: post.heroAlt }],
     },
     alternates: {
@@ -151,7 +154,7 @@ function BlogJsonLd({ post }: { post: BlogPost }) {
       "@type": "Person",
       "@id": `${BASE_URL}/#milos-ljubojevic`,
       name: "Miloš Ljubojević",
-      url: `${BASE_URL}/#about`,
+      url: `${BASE_URL}/#nasa-prica`,
       worksFor: {
         "@type": "Organization",
         "@id": `${BASE_URL}/#organization`,
@@ -169,13 +172,28 @@ function BlogJsonLd({ post }: { post: BlogPost }) {
       },
     },
     inLanguage: "sr",
+    articleSection: post.category,
+    isPartOf: { "@type": "Blog", "@id": `${BASE_URL}/blog`, name: "Savjeti iz pčelinjaka" },
   }
 
+  // FAQ sections in the article → FAQPage data (same Q&A the reader sees).
+  const faqItems = (post.sections ?? [])
+    .filter((s) => s.title.startsWith("Najčešća pitanja"))
+    .flatMap((s) => parseFaqStrings(s.content))
+
   return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(article) }}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(article) }}
+      />
+      {faqItems.length > 0 && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(faqItems)) }}
+        />
+      )}
+    </>
   )
 }
 
@@ -196,7 +214,7 @@ function AuthorByline({ light = false }: { light?: boolean }) {
 function BackLink({ light = false }: { light?: boolean }) {
   return (
     <Link
-      href="/#blog"
+      href="/blog"
       className={`mb-6 inline-flex items-center gap-2 text-sm font-medium transition-colors ${
         light
           ? "text-primary-foreground/70 hover:text-primary-foreground"
@@ -204,7 +222,7 @@ function BackLink({ light = false }: { light?: boolean }) {
       }`}
     >
       <ArrowLeft className="h-4 w-4" />
-      Nazad na početnu
+      Svi savjeti
     </Link>
   )
 }
@@ -336,7 +354,7 @@ function SeasonalGrid({ content }: { content: string[] }) {
           >
             <div className="mb-3 flex items-center gap-2.5">
               <SeasonIcon className={`h-5 w-5 ${iconColor}`} />
-              <h4 className="font-serif text-lg font-bold text-foreground">
+              <h4 className="font-serif text-lg font-medium text-foreground">
                 {seasonName}
               </h4>
             </div>
@@ -471,7 +489,7 @@ function SectionContent({
           </div>
           <div className="flex items-center gap-2.5">
             {Icon && <Icon className="h-5 w-5 text-primary/70" />}
-            <h2 className="font-serif text-2xl font-bold text-foreground md:text-3xl">
+            <h2 className="font-serif text-2xl font-medium text-foreground md:text-3xl">
               {section.title}
             </h2>
           </div>
@@ -619,13 +637,13 @@ function SectionedArticleBody({ post }: { post: BlogPost }) {
       {/* CTA */}
       {post.cta && (
         <div className="mx-auto max-w-4xl px-6 py-12">
-          <div className="rounded-2xl bg-primary/5 border border-primary/15 px-8 py-10 text-center">
-            <p className="mb-6 text-lg font-medium text-foreground">
-              Želite da unaprijedite oprašivanje i osnažite pčelinjak?
+          <div className="rounded-[1.25rem] border border-border bg-secondary/70 px-8 py-10 text-center">
+            <p className="mb-6 font-serif text-2xl text-foreground">
+              {post.cta.heading ?? "Želite nešto sa našeg pčelinjaka?"}
             </p>
             <Link
               href={post.cta.href}
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
             >
               {post.cta.text}
               <ArrowLeft className="h-4 w-4 rotate-180" />
@@ -665,7 +683,7 @@ function HiveManagementHero({ post }: { post: BlogPost }) {
       <div className="relative z-10 mx-auto w-full max-w-7xl px-6 pb-16 pt-32">
         <BackLink light />
         <CategoryBadge category={post.category} date={formatDate(post.date)} variant="accent" />
-        <h1 className="mt-4 max-w-3xl font-serif text-3xl font-bold leading-tight text-primary-foreground md:text-5xl">
+        <h1 className="mt-4 max-w-3xl font-serif text-3xl font-medium leading-tight text-primary-foreground md:text-5xl">
           {post.title}
         </h1>
         <p className="mt-4 max-w-xl text-lg leading-relaxed text-primary-foreground/80">
@@ -689,7 +707,7 @@ function HarvestHero({ post }: { post: BlogPost }) {
           <div className="py-8 md:py-16">
             <BackLink />
             <CategoryBadge category={post.category} date={formatDate(post.date)} />
-            <h1 className="mt-4 font-serif text-3xl font-bold leading-tight text-foreground md:text-5xl">
+            <h1 className="mt-4 font-serif text-3xl font-medium leading-tight text-foreground md:text-5xl">
               {post.title}
             </h1>
             <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
@@ -725,7 +743,7 @@ function EducationHero({ post }: { post: BlogPost }) {
       <div className="mx-auto max-w-3xl px-6 text-center">
         <BackLink />
         <CategoryBadge category={post.category} date={formatDate(post.date)} />
-        <h1 className="mt-4 font-serif text-3xl font-bold leading-tight text-foreground md:text-5xl text-balance">
+        <h1 className="mt-4 font-serif text-3xl font-medium leading-tight text-foreground md:text-5xl text-balance">
           {post.title}
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-muted-foreground">
@@ -758,11 +776,11 @@ function SeasonalCareHero({ post }: { post: BlogPost }) {
   return (
     <section className="relative">
       {/* Top band */}
-      <div className="bg-primary pt-28 pb-32 md:pb-40">
+      <div className="bg-bark pt-28 pb-32 md:pb-40">
         <div className="mx-auto max-w-3xl px-6">
           <BackLink light />
           <CategoryBadge category={post.category} date={formatDate(post.date)} variant="light" />
-          <h1 className="mt-4 max-w-3xl font-serif text-3xl font-bold leading-tight text-primary-foreground md:text-5xl">
+          <h1 className="mt-4 max-w-3xl font-serif text-3xl font-medium leading-tight text-primary-foreground md:text-5xl">
             {post.title}
           </h1>
           <p className="mt-4 max-w-xl text-lg leading-relaxed text-primary-foreground/80">
@@ -806,10 +824,10 @@ function RelatedPosts({ currentSlug, relatedSlugs }: { currentSlug: string; rela
     <section className="border-t border-border bg-secondary/30 py-16">
       <div className="mx-auto max-w-4xl px-6">
         <p className="mb-2 text-sm font-medium uppercase tracking-widest text-primary">
-          Pročitajte Još
+          Pročitajte još
         </p>
-        <h2 className="font-serif text-2xl font-bold text-foreground md:text-3xl">
-          Povezani Članci
+        <h2 className="font-serif text-2xl font-medium text-foreground md:text-3xl">
+          Povezani članci
         </h2>
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {related.map((post) => (
@@ -833,7 +851,7 @@ function RelatedPosts({ currentSlug, relatedSlugs }: { currentSlug: string; rela
               <span className="text-xs font-semibold uppercase tracking-wider text-primary">
                 {post.category}
               </span>
-              <h3 className="mt-1 font-serif text-lg font-bold leading-snug text-foreground line-clamp-2">
+              <h3 className="mt-1 font-serif text-lg font-medium leading-snug text-foreground line-clamp-2">
                 {post.title}
               </h3>
               <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary">
@@ -864,6 +882,11 @@ export default async function BlogPostPage({
     Harvest: HarvestHero,
     Education: EducationHero,
     "Seasonal Care": SeasonalCareHero,
+    // Categories as they are actually stored in lib/blog-data.ts
+    "Upravljanje Košnicama": HiveManagementHero,
+    Vrcanje: HarvestHero,
+    Edukacija: EducationHero,
+    "Sezonska Njega": SeasonalCareHero,
   }
 
   const HeroComponent = heroByCategory[post.category] ?? HiveManagementHero
@@ -873,13 +896,13 @@ export default async function BlogPostPage({
       <BreadcrumbJsonLd
         items={[
           { name: "Početna", href: "/" },
-          { name: "Blog", href: "/#blog" },
+          { name: "Savjeti", href: "/blog" },
           { name: post.title, href: `/blog/${post.slug}` },
         ]}
       />
       <BlogJsonLd post={post} />
       <SiteHeader />
-      <main>
+      <main id="main">
         <HeroComponent post={post} />
         {post.sections ? (
           <SectionedArticleBody post={post} />

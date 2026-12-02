@@ -1,821 +1,632 @@
-import Image from "next/image";
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import type { Metadata } from "next";
-import { createClient } from "@/lib/supabase/server";
-import { BLUR_DATA_URL } from "@/lib/image-utils";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
-import { ProductCard } from "@/components/product-card";
-import { BreadcrumbJsonLd } from "@/components/seo";
-import { Button } from "@/components/ui/button";
+import Image from "next/image"
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import type { Metadata } from "next"
 import {
-  ArrowLeft,
-  Droplets,
-  Sun,
-  Wheat,
-  Heart,
-  Shield,
-  Sparkles,
-  Crown,
-  Users,
-  TreePine,
-  Phone,
-  Mail,
-  Truck,
-  BadgeDollarSign,
+  ArrowRight,
   CalendarClock,
+  Droplets,
+  Leaf,
+  MapPin,
+  MessageCircle,
+  PackageCheck,
+  Phone,
+  Sprout,
+  Truck,
+  Wallet,
   type LucideIcon,
-} from "lucide-react";
-import { parsePrice, type ProductWithOptions } from "@/lib/types/database";
-import { BASE_URL } from "@/lib/constants";
+} from "lucide-react"
+import { createClient } from "@/lib/supabase/server"
+import { BLUR_DATA_URL } from "@/lib/image-utils"
+import { SiteHeader } from "@/components/site-header"
+import { SiteFooter } from "@/components/site-footer"
+import { ProductCard } from "@/components/product-card"
+import { BreadcrumbJsonLd } from "@/components/seo"
+import { PageHeader, type Crumb } from "@/components/page-header"
+import { ContactCta } from "@/components/contact-cta"
+import { FaqSection } from "@/components/faq-section"
+import { buildBeekeeperFaq, buildGeneralFaq, buildShopFaq } from "@/lib/faq-data"
+import { ogDefaults, returnPolicy, buildShippingDetails } from "@/lib/seo"
+import { shippingFromText } from "@/lib/shipping"
+import { getBeePrices, getShippingConfig } from "@/lib/supabase/public"
+import { beePriceLabel, NO_BEE_PRICES, type BeePrices } from "@/lib/bee-prices"
+import { parsePrice, type ProductWithOptions } from "@/lib/types/database"
+import { BASE_URL } from "@/lib/constants"
+import { primaryPhone, productCategories, site } from "@/lib/site-config"
+import { cn } from "@/lib/utils"
 
 type CategoryMeta = {
-  title: string;
-  subtitle: string;
-  description: string;
-  heroImage: string;
-  heroAlt: string;
-  features: { icon: LucideIcon; title: string; description: string }[];
-};
+  title: string
+  seoTitle: string
+  seoDescription: string
+  eyebrow: string
+  intro: string
+  heroImage: string
+  heroAlt: string
+  gridTitle: string
+  features: { icon: LucideIcon; title: string; description: string }[]
+  blog: { href: string; label: string }
+}
 
-const categoryMeta: Record<string, CategoryMeta> = {
+const categoryMeta: Record<"med" | "polen", CategoryMeta> = {
   med: {
-    title: "Med i Proizvodi od Meda",
-    subtitle: "Naši Proizvodi",
-    description:
-      "Domaći med sa naših livada, raznovrsnih ukusa i prirodnih svojstava. Svaka tegla je puna čistog, nefiltriranog meda.",
+    title: "Domaći med",
+    seoTitle: "Domaći med iz Semberije, Bijeljina",
+    seoDescription:
+      "Domaći med iz Semberije direktno od pčelara iz Donjeg Broca kod Bijeljine. Nefiltriran i nepasterizovan, dostava po BiH, plaćanje pouzećem.",
+    eyebrow: "Med i proizvodi od meda",
+    intro:
+      "Med sa livada i šuma oko našeg pčelinjaka u Semberiji. Nefiltriran i nepasterizovan, onakav kakav izađe iz saća, pakovan u manjim serijama.",
     heroImage: "/images/pcelinjak/SlikaOtvorenogMedauRamu.jpg",
-    heroAlt: "Med u saću — čist, prirodan med direktno iz košnice",
+    heroAlt: "Ram sa otvorenim ćelijama punim meda",
+    gridTitle: "Izaberite med i pakovanje",
     features: [
       {
         icon: Droplets,
-        title: "100% Prirodan",
-        description:
-          "Nefiltriran i nepasterizovan med, onakav kakav ga pčele prave.",
+        title: "Nefiltriran i nepasterizovan",
+        description: "Med ne zagrijavamo i ne filtriramo. Ostaje onakav kakav ga pčele naprave.",
       },
       {
-        icon: Sun,
-        title: "Lokalno Proizveden",
-        description: "Sa naših livada i šuma, bez dugih transportnih puteva.",
+        icon: MapPin,
+        title: "Sa našeg pčelinjaka",
+        description: "Iz Donjeg Broca kod Bijeljine, bez preprodaje i dugih transportnih puteva.",
       },
       {
-        icon: Wheat,
-        title: "Male Serije",
-        description: "Svaka serija je pažljivo sakupljena i ručno pakirana.",
+        icon: PackageCheck,
+        title: "Manje serije",
+        description: "Svaku seriju sami pakujemo i šaljemo, pa znamo šta je u svakoj tegli.",
       },
     ],
+    blog: { href: "/blog/art-of-extracting-raw-honey", label: "Vrcanje sirovog meda: od košnice do tegle" },
   },
   polen: {
-    title: "Polen, Matična Mliječ i Propolis",
-    subtitle: "Zdravlje iz Košnice",
-    description:
-      "Pčelinji proizvodi bogati vitaminima, mineralima i antioksidansima. Prirodni dodaci za zdravlje i imunitet.",
+    title: "Polen, propolis i matična mliječ",
+    seoTitle: "Polen, propolis i matična mliječ",
+    seoDescription:
+      "Domaći polen, propolis i matična mliječ sa Pčelinjaka Ljubojević kod Bijeljine. Bez dodataka, direktno od pčelara, uz dostavu po cijeloj BiH.",
+    eyebrow: "Iz košnice",
+    intro:
+      "Ostali proizvodi iz naših košnica: cvjetni polen, propolis i matična mliječ. Sakupljamo ih i pripremamo sami, bez dodataka i konzervansa.",
     heroImage: "/images/pcelinjak/SlikaPolena.jpg",
-    heroAlt: "Svježi cvjetni polen sa pčelinjaka",
+    heroAlt: "Svježe sakupljen cvjetni polen sa pčelinjaka",
+    gridTitle: "Šta trenutno nudimo",
     features: [
       {
-        icon: Shield,
-        title: "Jačanje Imuniteta",
-        description:
-          "Bogati antioksidansima i prirodnim antibakterijskim svojstvima.",
+        icon: Sprout,
+        title: "Iz naših košnica",
+        description: "Polen i propolis sakupljamo na istim pčelinjacima sa kojih je i naš med.",
       },
       {
-        icon: Heart,
-        title: "Zdravlje i Vitalnost",
-        description:
-          "Vitamini, minerali i aminokiseline za svakodnevnu energiju.",
+        icon: Leaf,
+        title: "Bez dodataka",
+        description: "Bez aditiva, konzervansa i vještačkih dodataka.",
       },
       {
-        icon: Sparkles,
-        title: "Čista Priroda",
-        description: "Bez aditiva, konzervansa ili vještačkih dodataka.",
+        icon: MessageCircle,
+        title: "Savjet uz kupovinu",
+        description: "Niste sigurni kako se čuva ili koristi? Pitajte nas, rado objašnjavamo.",
       },
     ],
+    blog: { href: "/blog/vodic-za-pcelarstvo", label: "Vodič za pčelarstvo: oprema, sezona i zdravlje pčela" },
   },
-};
+}
 
 const maticeMeta = {
-  title: "Matice, Rojevi i Pčelinja Društva | Pčelinjak Ljubojević",
-  description:
-    "Kvalitetne selekcionirane pčelinje matice, rojevi i kompletna pčelinja društva. Cijene: matice 20 KM, rojevi 80 KM. Lično preuzimanje — Bijeljina, Donji Brodac 90.",
+  title: "Matice, rojevi i pčelinja društva",
+  seoTitle: "Matice, rojevi i pčelinja društva",
   heroImage: "/images/pcelinjak/SlikaPcelinjakaUSumi.jpg",
-  heroAlt: "Pčelinjak u šumi — košnice u prirodnom okruženju",
-};
+  heroAlt: "Košnice pčelinjaka uz rub šume",
+}
+
+/** Meta description; a price that isn't set is left out (no number anywhere = Po dogovoru). */
+function maticeDescription(p: BeePrices) {
+  const matice = p.matice !== null ? `Pčelinje matice ${p.matice} KM` : "Pčelinje matice"
+  const rojevi = p.rojevi !== null ? `rojevi na 5 ramova ${p.rojevi} KM` : "rojevi na 5 ramova"
+  const onRequest = p.matice === null || p.rojevi === null ? " Cijene po dogovoru." : ""
+  return `${matice}, ${rojevi} i društva na LR ramovima sa pčelinjaka kod Bijeljine.${onRequest} Lično preuzimanje u Donjem Brocu.`
+}
+
+const crumbsFor = (type: string, name: string): Crumb[] => [
+  { name: "Početna", href: "/" },
+  { name: "Proizvodi", href: "/#proizvodi" },
+  { name, href: `/proizvodi/${type}` },
+]
 
 export function generateStaticParams() {
-  return [{ type: "med" }, { type: "polen" }, { type: "matice" }];
+  return [{ type: "med" }, { type: "polen" }, { type: "matice" }]
 }
 
 export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ type: string }>;
+  params: Promise<{ type: string }>
 }): Promise<Metadata> {
-  const { type } = await params;
+  const { type } = await params
 
   if (type === "matice") {
+    const seoDescription = maticeDescription(await getBeePrices())
     return {
-      title: maticeMeta.title,
-      description: maticeMeta.description,
+      title: maticeMeta.seoTitle,
+      description: seoDescription,
       openGraph: {
-        title: "Matice, Rojevi i Pčelinja Društva",
-        description: maticeMeta.description,
+        ...ogDefaults,
+        title: maticeMeta.title,
+        description: seoDescription,
         type: "website",
+        url: "/proizvodi/matice",
         images: [{ url: maticeMeta.heroImage, alt: maticeMeta.heroAlt }],
       },
       alternates: { canonical: "/proizvodi/matice" },
-    };
+    }
   }
 
-  const meta = categoryMeta[type];
-  if (!meta) return {};
+  const meta = categoryMeta[type as keyof typeof categoryMeta]
+  if (!meta) return {}
 
   return {
-    title: `${meta.title} | Pčelinjak Ljubojević`,
-    description: meta.description,
+    title: meta.seoTitle,
+    description: meta.seoDescription,
     openGraph: {
+      ...ogDefaults,
       title: meta.title,
-      description: meta.description,
+      description: meta.seoDescription,
       type: "website",
+      url: `/proizvodi/${type}`,
       images: [{ url: meta.heroImage, alt: meta.heroAlt }],
     },
     alternates: { canonical: `/proizvodi/${type}` },
-  };
+  }
 }
 
-/* ───────────────────────────── Matice blog sections ───────────────────────────── */
+const absoluteUrl = (src: string) => (src.startsWith("http") ? src : `${BASE_URL}${src}`)
 
-type BlogSection = {
-  id: string;
-  icon: LucideIcon;
-  label: string;
-  title: string;
-  price: string;
-  priceNote?: string;
-  description: string[];
-  images: { src: string; alt: string }[];
-  reversed?: boolean;
-};
+/* ─────────────────────────────── Shared pieces ─────────────────────────────── */
 
-const maticeSections: BlogSection[] = [
+function CategorySwitcher({ current }: { current: string }) {
+  return (
+    <nav aria-label="Kategorije proizvoda" className="mt-8 flex flex-wrap gap-2">
+      {productCategories.map((c) => (
+        <Link
+          key={c.slug}
+          href={c.href}
+          aria-current={c.slug === current ? "page" : undefined}
+          className={cn(
+            "rounded-full border px-4 py-2 text-sm font-medium transition-colors",
+            c.slug === current
+              ? "border-foreground bg-foreground text-background"
+              : "border-border bg-card text-foreground/75 hover:border-foreground/30 hover:text-foreground"
+          )}
+        >
+          {c.short}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
+function DeliveryBar({ shippingText }: { shippingText: string }) {
+  const items = [
+    { icon: Truck, text: `Dostava ${shippingText} · širom BiH` },
+    { icon: Wallet, text: "Plaćanje pouzećem" },
+    { icon: CalendarClock, text: site.shipping.dispatch.replace(/\.$/, "") },
+    { icon: MapPin, text: "Lično preuzimanje u Donjem Brocu" },
+  ]
+  return (
+    <div className="border-y border-border bg-card">
+      <ul className="container-site grid grid-cols-1 gap-x-8 gap-y-3 py-5 text-sm text-foreground/80 sm:grid-cols-2 lg:grid-cols-4">
+        {items.map(({ icon: Icon, text }) => (
+          <li key={text} className="flex items-center gap-2.5">
+            <Icon className="h-4 w-4 shrink-0 text-olive" aria-hidden />
+            {text}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function RelatedPost({ href, label }: { href: string; label: string }) {
+  return (
+    <section className="pb-4">
+      <div className="container-site">
+        <Link
+          href={href}
+          className="group flex flex-col gap-3 rounded-[1.25rem] border border-border bg-card p-6 transition-shadow hover:shadow-md hover:shadow-black/5 sm:flex-row sm:items-center sm:justify-between md:p-8"
+        >
+          <div>
+            <p className="eyebrow eyebrow-plain">Iz našeg bloga</p>
+            <p className="mt-2 font-serif text-2xl text-foreground">{label}</p>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-2 font-semibold text-primary">
+            Pročitajte članak
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden />
+          </span>
+        </Link>
+      </div>
+    </section>
+  )
+}
+
+/* ─────────────────────────────── Matice page ─────────────────────────────── */
+
+type BeeOffer = {
+  id: string
+  label: string
+  title: string
+  price: string
+  priceNote?: string
+  paragraphs: string[]
+  facts: string[]
+  images: { src: string; alt: string }[]
+}
+
+// Specs as published on the previous site. Matice and Rojevi prices come from the
+// Bee_prices table (admin: /admin/cijene); a price that isn't set reads "Po dogovoru".
+const buildBeeOffers = (prices: BeePrices): BeeOffer[] => [
   {
     id: "matice",
-    icon: Crown,
     label: "Matice",
-    title: "Pčelinje Matice",
-    price: "20 KM",
-    description: [
-      "Naše matice su pažljivo selekcionirane iz najproduktivnijih i najmirnijih društava. Svaka matica prolazi kroz rigorozan proces odabira kako bi osigurali vrhunski genetski materijal za vaš pčelinjak.",
-      "Odgajamo matice koje se odlikuju visokom nosivošću, mirnoćom na saću i otpornošću na bolesti. Posebnu pažnju posvećujemo prilagođenosti lokalnim klimatskim uslovima, što garantuje bolje rezultate u vašim košnicama.",
+    title: "Pčelinje matice",
+    price: beePriceLabel(prices.matice),
+    paragraphs: [
+      "Matice odgajamo iz društava koja se kod nas pokažu kao najmirnija i najproduktivnija. Pri odabiru pazimo na mirnoću na saću, razvoj legla i prilagođenost našim klimatskim uslovima.",
     ],
+    facts: ["Odgoj iz naših najboljih društava", "Prilagođene lokalnoj klimi"],
     images: [
-      {
-        src: "/images/pcelinjak/SlikaMaticeSaLeglom.jpg",
-        alt: "Matica sa leglom na saću",
-      },
-      {
-        src: "/images/pcelinjak/SlikaLeglaURamu.jpg",
-        alt: "Leglo u ramu — znak kvalitetne matice",
-      },
+      { src: "/images/pcelinjak/SlikaMaticeSaLeglom.jpg", alt: "Matica sa leglom na saću" },
+      { src: "/images/pcelinjak/SlikaLeglaURamu.jpg", alt: "Ram sa ujednačenim leglom" },
     ],
   },
   {
     id: "rojevi",
-    icon: TreePine,
     label: "Rojevi",
-    title: "Rojevi",
-    price: "80 KM",
-    description: [
-      "Nudimo kvalitetne rojeve pčela za pčelare koji žele proširiti ili obnoviti svoj pčelinjak. Naši rojevi formirani su od jakih i zdravih pčelinjih društava, sa mladim, oplođenim maticama, što obezbjeđuje stabilan razvoj i dobar prinos. Svaki roj sadrži 5 ramova — 3 rama sa leglom različitog uzrasta i 2 rama sa dovoljno hrane — što omogućava siguran prijem i brz napredak društva.",
-      "Preuzimanje rojeva vrši se lično na pčelinjaku uz prethodni dogovor. Kupac je dužan obezbijediti vlastitu košnicu ili transportnu opremu, a u slučaju kupovine kompletne opreme kod nas, roj ostaje u toj opremi i spreman je za dalji razvoj. Kupcima pružamo savjete za pravilno useljavanje roja i dalji razvoj pčelinjeg društva.",
+    title: "Rojevi na 5 ramova",
+    price: beePriceLabel(prices.rojevi),
+    paragraphs: [
+      "Rojeve formiramo od jakih društava, sa mladom oplođenom maticom. Svaki roj ima 5 ramova: 3 rama sa leglom različite starosti i 2 rama sa hranom, kako bi se društvo sigurno primilo i brzo razvijalo.",
+      "Za preuzimanje ponesite svoju košnicu ili transportnu opremu. Ako opremu kupite kod nas, roj ostaje u njoj i spreman je za dalji razvoj. Uz roj dobijate i naš savjet za useljavanje.",
     ],
+    facts: ["Mlada oplođena matica", "3 rama legla + 2 rama hrane", "Savjet za useljavanje"],
     images: [
-      {
-        src: "/images/pcelinjak/SlikaPceleNaLetu.jpg",
-        alt: "Pčele na letu — aktivno pčelinje društvo",
-      },
-      {
-        src: "/images/pcelinjak/SlikaPceleNaEvodiji.jpg",
-        alt: "Pčele na saću — zdravo pčelinje društvo",
-      },
+      { src: "/images/pcelinjak/SlikaPceleNaLetu.jpg", alt: "Pčele na letu ispred košnice" },
+      { src: "/images/pcelinjak/SlikaPceleNaEvodiji.jpg", alt: "Pčele na cvjetovima evodije" },
     ],
-    reversed: true,
   },
   {
     id: "drustva",
-    icon: Users,
     label: "Društva",
-    title: "Pčelinja društva na LR ramovima – prodaja u Bosni i Hercegovini",
+    title: "Pčelinja društva na LR ramovima",
     price: "Po dogovoru",
     priceNote: "Na 10 i 20 ramova",
-    description: [
-      "Za pčelare koji žele kvalitetna i razvijena društva, nudimo kompletna pčelinja društva na LR ramovima, spremna za dalji razvoj i pouzdano pčelarenje. Naša društva su idealna za proširenje ili obnovu pčelinjaka.",
-      "Svako društvo dolazi sa mladom, oplođenom maticom, te minimalno 4–5 ramova legla i dovoljnom količinom hrane, što garantuje siguran početak i stabilan razvoj novog društva.",
-      "Sva naša pčelinja društva su redovno pregledana i zdravstveno sigurna. Prije prodaje prolaze detaljan pregled kako bi se osigurala maksimalna kvaliteta i zdravlje pčela.",
-      "Kupcima pružamo stručnu podršku pri preuzimanju, kao i savjete za pravilno useljavanje i dalji razvoj društva. Ako tražite pouzdanu prodaju pčelinjih društava u BiH, naši rojevi i razvijena društva su pravi izbor za vaš pčelinjak.",
+    paragraphs: [
+      "Za pčelare koji žele razvijeno društvo spremno za sezonu. Svako društvo ima mladu oplođenu maticu, najmanje 4–5 ramova legla i dovoljno hrane.",
+      "Društva redovno pregledamo, a prije prodaje još jednom detaljno provjerimo. Pri preuzimanju vam rado pokažemo društvo i objasnimo dalji rad s njim.",
     ],
+    facts: ["10 ili 20 LR ramova", "Najmanje 4–5 ramova legla", "Pregled prije prodaje"],
     images: [
-      {
-        src: "/images/pcelinjak/SlikaPcelinjakaUSumi.jpg",
-        alt: "Pčelinjak u šumi — košnice u prirodnom okruženju",
-      },
-      {
-        src: "/images/pcelinjak/SlikaPcelinjakaZaRojeve.jpg",
-        alt: "Registrovani pčelinjak — garancija kvaliteta",
-      },
+      { src: "/images/pcelinjak/SlikaPcelinjakaUSumi.jpg", alt: "Košnice u prirodnom okruženju uz šumu" },
+      { src: "/images/pcelinjak/SlikaPcelinjakaZaRojeve.jpg", alt: "Dio pčelinjaka sa košnicama za rojeve" },
     ],
   },
-];
+]
 
-/* ───────────────────────────── Page component ───────────────────────────── */
+function MaticePage({ prices }: { prices: BeePrices }) {
+  const beeOffers = buildBeeOffers(prices)
+  const crumbs = crumbsFor("matice", maticeMeta.title)
+  const itemList = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: maticeMeta.title,
+    itemListElement: beeOffers
+      .filter((o) => /\d/.test(o.price))
+      .map((o, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        item: {
+          "@type": "Product",
+          name: o.title,
+          description: o.paragraphs[0],
+          image: absoluteUrl(o.images[0].src),
+          brand: { "@type": "Brand", name: site.name },
+          offers: {
+            "@type": "Offer",
+            price: String(parsePrice(o.price)),
+            priceCurrency: "BAM",
+            url: `${BASE_URL}/proizvodi/matice#${o.id}`,
+            // Seasonal stock — no live availability, so we don't claim "InStock".
+            availability: "https://schema.org/LimitedAvailability",
+          },
+        },
+      })),
+  }
+
+  return (
+    <>
+      <BreadcrumbJsonLd items={crumbs} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList) }} />
+      <SiteHeader />
+      <main id="main">
+        <PageHeader
+          crumbs={crumbs}
+          eyebrow="Za pčelare"
+          title={maticeMeta.title}
+          intro="Matice, rojevi i razvijena društva iz našeg pčelinjaka, za pčelare koji proširuju ili obnavljaju svoj pčelinjak. Ponuda je sezonska, a preuzimanje je lično u Donjem Brocu."
+          image={{ src: maticeMeta.heroImage, alt: maticeMeta.heroAlt }}
+        >
+          <CategorySwitcher current="matice" />
+        </PageHeader>
+
+        {/* Price overview */}
+        <section id="ponuda" className="scroll-mt-24 border-y border-border bg-card">
+          <div className="container-site">
+          <div className="grid gap-px border-x border-border bg-border sm:grid-cols-3">
+            {beeOffers.map((o) => (
+              <a key={o.id} href={`#${o.id}`} className="group bg-card px-2 py-7 sm:px-6">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{o.label}</p>
+                <p className="mt-2 font-serif text-3xl text-foreground">{o.price}</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {o.priceNote ?? (/\d/.test(o.price) ? (o.id === "matice" ? "po matici" : "po roju") : null)}
+                </p>
+              </a>
+            ))}
+          </div>
+          </div>
+        </section>
+
+        <div className="container-site pt-10">
+          <div className="flex flex-col gap-4 rounded-[1.25rem] bg-olive-soft p-6 text-olive md:flex-row md:items-center md:justify-between md:p-7">
+            <div className="flex items-start gap-3">
+              <MapPin className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+              <p className="text-[0.98rem] leading-relaxed">
+                <strong className="font-semibold">Samo lično preuzimanje.</strong> Matice, rojeve i društva ne
+                šaljemo poštom. Dostupnost zavisi od sezone, pa nas prije dolaska nazovite da se dogovorimo.
+              </p>
+            </div>
+            <a
+              href={primaryPhone.href}
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-olive px-6 text-sm font-semibold text-white"
+            >
+              <Phone className="h-4 w-4" aria-hidden />
+              {primaryPhone.display}
+            </a>
+          </div>
+        </div>
+
+        {beeOffers.map((o, idx) => (
+          <section key={o.id} id={o.id} className="scroll-mt-24 py-16 md:py-24">
+            <div
+              className={cn(
+                "container-site grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-16",
+              )}
+            >
+              <div className={cn("lg:col-span-6", idx % 2 === 1 && "lg:order-2")}>
+                <p className="eyebrow">{o.label}</p>
+                <h2 className="heading-lg mt-5 text-foreground">{o.title}</h2>
+                <div className="mt-6 space-y-4 text-[1.03rem] leading-[1.8] text-foreground/80">
+                  {o.paragraphs.map((p) => (
+                    <p key={p}>{p}</p>
+                  ))}
+                </div>
+                <ul className="mt-6 flex flex-wrap gap-2">
+                  {o.facts.map((f) => (
+                    <li key={f} className="rounded-full bg-secondary px-3.5 py-1.5 text-sm text-foreground/80">{f}</li>
+                  ))}
+                </ul>
+                <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+                  <p className="font-serif text-3xl text-foreground">
+                    {o.price}
+                    {o.priceNote && <span className="ml-2 font-sans text-sm text-muted-foreground">{o.priceNote}</span>}
+                  </p>
+                  <a
+                    href={primaryPhone.href}
+                    className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                  >
+                    <Phone className="h-4 w-4" aria-hidden />
+                    Provjerite dostupnost
+                  </a>
+                </div>
+              </div>
+              <div className={cn("grid grid-cols-2 gap-4 lg:col-span-6", idx % 2 === 1 && "lg:order-1")}>
+                {o.images.map((img, i) => (
+                  <div key={img.src} className={cn("relative aspect-[3/4] overflow-hidden rounded-[1.25rem]", i === 1 && "mt-10")}>
+                    <Image
+                      src={img.src}
+                      alt={img.alt}
+                      fill
+                      sizes="(max-width: 1024px) 50vw, 25vw"
+                      className="object-cover"
+                      placeholder="blur"
+                      blurDataURL={BLUR_DATA_URL}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        ))}
+
+        <FaqSection
+          items={buildBeekeeperFaq(prices)}
+          title="Pitanja pčelara"
+          intro="Kratki odgovori o preuzimanju, sadržaju rojeva i dostupnosti."
+          className="border-t border-border"
+        />
+        <RelatedPost href="/blog/spring-hive-inspections" label="Proljetni pregled košnica: šta provjeriti u pčelinjaku" />
+        <ContactCta
+          title="Dogovorimo preuzimanje"
+          text="Javite nam koliko matica, rojeva ili društava vam treba i kada biste došli. Reći ćemo vam šta je dostupno u ovom dijelu sezone."
+        />
+      </main>
+      <SiteFooter />
+    </>
+  )
+}
+
+/* ─────────────────────────────── Page ─────────────────────────────── */
 
 export default async function ProductTypePage({
   params,
 }: {
-  params: Promise<{ type: string }>;
+  params: Promise<{ type: string }>
 }) {
-  const { type } = await params;
+  const { type } = await params
 
-  const breadcrumbLabel: Record<string, string> = {
-    med: "Med i Proizvodi od Meda",
-    polen: "Polen, Matična Mliječ i Propolis",
-    matice: "Matice, Rojevi i Pčelinja Društva",
-  };
+  if (type === "matice") return <MaticePage prices={await getBeePrices()} />
 
-  // Matice gets a separate blog-like layout
-  if (type === "matice") {
-    return (
-      <>
-        <BreadcrumbJsonLd
-          items={[
-            { name: "Početna", href: "/" },
-            { name: "Proizvodi", href: "/#products" },
-            { name: breadcrumbLabel[type] ?? type, href: `/proizvodi/${type}` },
-          ]}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "ItemList",
-              name: "Matice, Rojevi i Pčelinja Društva",
-              itemListElement: [
-                {
-                  "@type": "ListItem",
-                  position: 1,
-                  item: {
-                    "@type": "Product",
-                    name: "Pčelinja Matica — selekcionirana",
-                    description:
-                      "Pažljivo selekcionirane matice iz najproduktivnijih i najmirnijih društava, prilagođene lokalnim klimatskim uslovima.",
-                    image: `${BASE_URL}/images/pcelinjak/SlikaMaticeSaLeglom.jpg`,
-                    brand: { "@type": "Brand", name: "Pčelinjak Ljubojević" },
-                    itemCondition: "https://schema.org/NewCondition",
-                    offers: {
-                      "@type": "Offer",
-                      price: "20",
-                      priceCurrency: "BAM",
-                      availability: "https://schema.org/InStock",
-                    },
-                  },
-                },
-                {
-                  "@type": "ListItem",
-                  position: 2,
-                  item: {
-                    "@type": "Product",
-                    name: "Pčelinji Roj — 5 ramova",
-                    description:
-                      "Kvalitetni rojevi formirani od jakih i zdravih društava sa mladim, oplođenim maticama.",
-                    image: `${BASE_URL}/images/pcelinjak/SlikaPceleNaLetu.jpg`,
-                    brand: { "@type": "Brand", name: "Pčelinjak Ljubojević" },
-                    itemCondition: "https://schema.org/NewCondition",
-                    offers: {
-                      "@type": "Offer",
-                      price: "80",
-                      priceCurrency: "BAM",
-                      availability: "https://schema.org/InStock",
-                    },
-                  },
-                },
-              ],
-            }),
-          }}
-        />
-        <SiteHeader />
-        <main>
-          {/* Hero */}
-          <section className="relative min-h-[55vh] flex items-end overflow-hidden">
-            <Image
-              src="/images/pcelinjak/SlikaPcelinjakaUSumi.jpg"
-              alt="Pčelinjak u šumi — košnice u prirodnom okruženju"
-              fill
-              sizes="100vw"
-              className="object-cover"
-              priority
-              placeholder="blur"
-              blurDataURL={BLUR_DATA_URL}
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-foreground/80 via-foreground/40 to-foreground/20" />
-            <div className="relative z-10 mx-auto w-full max-w-7xl px-6 pb-16 pt-32">
-              <Link
-                href="/"
-                className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-primary-foreground/70 transition-colors hover:text-primary-foreground"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Nazad na početnu
-              </Link>
-              <p className="mb-2 text-sm font-medium uppercase tracking-widest text-accent">
-                Za Pčelare
-              </p>
-              <h1 className="max-w-3xl font-serif text-4xl font-bold leading-tight text-primary-foreground md:text-6xl">
-                Matice, Rojevi i Pčelinja Društva
-              </h1>
-              <p className="mt-4 max-w-xl text-lg text-primary-foreground/80 leading-relaxed">
-                Kvalitetne selekcionirane matice, rojevi i kompletna pčelinja
-                društva za pčelare koji žele unaprijediti svoj pčelinjak.
-              </p>
-            </div>
-          </section>
+  const meta = categoryMeta[type as keyof typeof categoryMeta]
+  if (!meta) notFound()
 
-          {/* Quick nav strip */}
-          <section className="sticky top-16 z-30 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-            <div className="mx-auto max-w-7xl px-6">
-              <nav className="flex gap-8 overflow-x-auto py-4">
-                {maticeSections.map((s) => (
-                  <a
-                    key={s.id}
-                    href={`#${s.id}`}
-                    className="flex shrink-0 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
-                  >
-                    <s.icon className="h-4 w-4" />
-                    {s.label}
-                  </a>
-                ))}
-              </nav>
-            </div>
-          </section>
-
-          {/* Blog sections */}
-          {maticeSections.map((section, idx) => (
-            <section
-              key={section.id}
-              id={section.id}
-              className={`py-20 ${idx % 2 === 0 ? "bg-background" : "bg-secondary"}`}
-            >
-              <div className="mx-auto max-w-7xl px-6">
-                <div
-                  className={`flex flex-col gap-12 lg:flex-row lg:items-center lg:gap-16 ${section.reversed ? "lg:flex-row-reverse" : ""}`}
-                >
-                  {/* Text */}
-                  <div className="flex-1">
-                    <div className="mb-4 flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-                        <section.icon className="h-5 w-5 text-primary" />
-                      </div>
-                      <p className="text-sm font-medium uppercase tracking-widest text-primary">
-                        {section.label}
-                      </p>
-                    </div>
-                    <h2 className="font-serif text-3xl font-bold text-foreground md:text-4xl">
-                      {section.title}
-                    </h2>
-                    {section.description.map((paragraph, i) => (
-                      <p
-                        key={i}
-                        className="mt-4 text-muted-foreground leading-relaxed"
-                      >
-                        {paragraph}
-                      </p>
-                    ))}
-
-                    {/* Price tag */}
-                    <div className="mt-6 inline-flex items-center gap-3 rounded-xl border border-accent/30 bg-accent/10 px-5 py-3">
-                      <BadgeDollarSign className="h-5 w-5 text-accent" />
-                      <div>
-                        <p className="font-serif text-xl font-bold text-foreground">
-                          {section.price}
-                        </p>
-                        {section.priceNote && (
-                          <p className="text-xs text-muted-foreground">
-                            {section.priceNote}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Images */}
-                  <div className="flex flex-1 gap-4">
-                    {section.images.map((img, i) => (
-                      <div
-                        key={i}
-                        className={`relative overflow-hidden rounded-2xl ${
-                          section.images.length === 1
-                            ? "aspect-[4/3] w-full"
-                            : i === 0
-                              ? "aspect-[3/4] w-1/2"
-                              : "aspect-[3/4] w-1/2 mt-8"
-                        }`}
-                      >
-                        <Image
-                          src={img.src}
-                          alt={img.alt}
-                          fill
-                          sizes="(max-width: 768px) 50vw, 25vw"
-                          className="object-cover"
-                          placeholder="blur"
-                          blurDataURL={BLUR_DATA_URL}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
-          ))}
-
-          {/* Pricing & Transport Info */}
-          <section className="bg-background py-20">
-            <div className="mx-auto max-w-7xl px-6">
-              <div className="mx-auto max-w-3xl">
-                {/* Transport notice */}
-                <div className="rounded-2xl border border-border bg-secondary p-8">
-                  <div className="flex items-start gap-4">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-accent/20">
-                      <Truck className="h-6 w-6 text-accent" />
-                    </div>
-                    <div>
-                      <h3 className="font-serif text-xl font-bold text-foreground">
-                        Samo Lično Preuzimanje
-                      </h3>
-                      <p className="mt-2 text-muted-foreground leading-relaxed">
-                        Ne vršimo transport matica, rojeva ni društava. Svi
-                        proizvodi iz ove kategorije se preuzimaju lično na našem
-                        pčelinjaku.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Pricing */}
-                <div className="mt-8 rounded-2xl border border-border bg-secondary p-8">
-                  <div className="flex items-start gap-4 mb-6">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                      <BadgeDollarSign className="h-6 w-6 text-primary" />
-                    </div>
-                    <div>
-                      <h3 className="font-serif text-xl font-bold text-foreground">
-                        Cjenovnik
-                      </h3>
-                      <p className="mt-1 text-muted-foreground">
-                        Okvirne cijene za sezonu
-                      </p>
-                    </div>
-                  </div>
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <div className="rounded-lg bg-background p-5 text-center">
-                      <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
-                        Matice
-                      </p>
-                      <p className="mt-2 font-serif text-2xl font-bold text-foreground">
-                        20 KM
-                      </p>
-                    </div>
-                    <div className="rounded-lg bg-background p-5 text-center">
-                      <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
-                        Rojevi
-                      </p>
-                      <p className="mt-2 font-serif text-2xl font-bold text-foreground">
-                        80 KM
-                      </p>
-                    </div>
-                    <div className="rounded-lg bg-background p-5 text-center">
-                      <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
-                        Društva
-                      </p>
-                      <p className="mt-2 font-serif text-2xl font-bold text-foreground">
-                        Po dogovoru
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Na 10 i 20 ramova
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* Related blog post */}
-          <section className="border-t border-border bg-secondary/40 py-14">
-            <div className="mx-auto max-w-7xl px-6">
-              <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-sm font-medium uppercase tracking-widest text-primary">
-                    Iz našeg bloga
-                  </p>
-                  <p className="mt-1 font-serif text-xl font-bold text-foreground md:text-2xl">
-                    Proljetni Pregled Košnica: Šta Provjeriti u Pčelinjaku
-                  </p>
-                </div>
-                <Link
-                  href="/blog/spring-hive-inspections"
-                  className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-primary px-5 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
-                >
-                  Pročitajte članak
-                  <ArrowLeft className="h-4 w-4 rotate-180" />
-                </Link>
-              </div>
-            </div>
-          </section>
-
-          {/* Contact CTA */}
-          <section className="bg-primary py-20">
-            <div className="mx-auto max-w-7xl px-6">
-              <div className="mx-auto max-w-2xl text-center">
-                <p className="mb-2 text-sm font-medium uppercase tracking-widest text-accent">
-                  Zainteresovani?
-                </p>
-                <h2 className="font-serif text-3xl font-bold text-primary-foreground md:text-4xl text-balance">
-                  Kontaktirajte Nas za Narudžbu
-                </h2>
-                <p className="mt-4 text-primary-foreground/80 leading-relaxed">
-                  Za sve informacije o dostupnosti, cijenama i isporuci matica,
-                  rojeva ili pčelinjih društava, javite nam se telefonom ili
-                  e-mailom.
-                </p>
-                <div className="mt-10 grid gap-6 sm:grid-cols-2">
-                  <div className="rounded-lg bg-primary-foreground/10 p-6">
-                    <Phone className="mx-auto h-6 w-6 text-accent" />
-                    <p className="mt-3 text-sm font-medium uppercase tracking-wider text-primary-foreground/60">
-                      Telefon
-                    </p>
-                    <p className="mt-1 font-serif text-xl font-bold text-primary-foreground">
-                      +387 66 861 439
-                    </p>
-                  </div>
-                  <div className="rounded-lg bg-primary-foreground/10 p-6">
-                    <Mail className="mx-auto h-6 w-6 text-accent" />
-                    <p className="mt-3 text-sm font-medium uppercase tracking-wider text-primary-foreground/60">
-                      E-mail
-                    </p>
-                    <p className="mt-1 font-serif text-xl font-bold text-primary-foreground">
-                      milos.ljubojevic36@gmail.com
-                    </p>
-                  </div>
-                </div>
-                <Button size="lg" variant="secondary" className="mt-8" asChild>
-                  <Link href="/#contact">Pošaljite Poruku</Link>
-                </Button>
-              </div>
-            </div>
-          </section>
-        </main>
-        <SiteFooter />
-      </>
-    );
-  }
-
-  // ─── Standard product page (med, polen) ───
-  const meta = categoryMeta[type];
-  if (!meta) notFound();
-
-  const supabase = await createClient();
+  const shippingConfig = await getShippingConfig()
+  const shippingDetails = buildShippingDetails(Math.min(...shippingConfig.tiers.map((t) => t.price)))
+  const supabase = await createClient()
   const { data: products } = await supabase
     .from("Products")
     .select("*, Product_price_options(*)")
     .ilike("type", type)
-    .order("id");
+    .order("id")
 
-  const typedProducts = (products as ProductWithOptions[]) ?? [];
+  const typedProducts = (products as ProductWithOptions[]) ?? []
+  const crumbs = crumbsFor(type, meta.title)
 
-  const productListJsonLd = typedProducts.length > 0 ? {
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    name: meta.title,
-    itemListElement: typedProducts.map((product, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      item: {
-        "@type": "Product",
-        name: product.product_name,
-        description: product.desc || meta.description,
-        image: product.image
-          ? `${BASE_URL}${product.image}`
-          : undefined,
-        brand: {
-          "@type": "Brand",
-          name: "Pčelinjak Ljubojević",
-        },
-        itemCondition: "https://schema.org/NewCondition",
-        offers: (() => {
-          const opts = product.Product_price_options ?? [];
-          if (opts.length === 0) return undefined;
-          const prices = opts.map((opt) => parsePrice(opt.price));
-          return {
-            "@type": "AggregateOffer",
-            lowPrice: String(Math.min(...prices)),
-            highPrice: String(Math.max(...prices)),
-            priceCurrency: "BAM",
-            offerCount: opts.length,
-            offers: opts.map((opt) => ({
-              "@type": "Offer",
-              price: String(parsePrice(opt.price)),
-              priceCurrency: "BAM",
-              availability: "https://schema.org/InStock",
-              name: opt.size,
-            })),
-          };
-        })(),
-      },
-    })),
-  } : null
+  const productListJsonLd =
+    typedProducts.length > 0
+      ? {
+          "@context": "https://schema.org",
+          "@type": "ItemList",
+          name: meta.title,
+          itemListElement: typedProducts.map((product, index) => {
+            const opts = product.Product_price_options ?? []
+            const prices = opts.map((opt) => parsePrice(opt.price))
+            return {
+              "@type": "ListItem",
+              position: index + 1,
+              item: {
+                "@type": "Product",
+                name: product.product_name,
+                description: product.desc || meta.intro,
+                image: product.image ? absoluteUrl(product.image) : undefined,
+                url: `${BASE_URL}/proizvodi/${type}#proizvod-${product.id}`,
+                brand: { "@type": "Brand", name: site.name },
+                itemCondition: "https://schema.org/NewCondition",
+                offers:
+                  opts.length === 0
+                    ? undefined
+                    : {
+                        "@type": "AggregateOffer",
+                        lowPrice: String(Math.min(...prices)),
+                        highPrice: String(Math.max(...prices)),
+                        priceCurrency: "BAM",
+                        offerCount: opts.length,
+                        offers: opts.map((opt) => ({
+                          "@type": "Offer",
+                          price: String(parsePrice(opt.price)),
+                          priceCurrency: "BAM",
+                          availability:
+                            opt.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+                          name: opt.size,
+                          url: `${BASE_URL}/proizvodi/${type}#proizvod-${product.id}`,
+                          seller: { "@id": `${BASE_URL}/#organization` },
+                          shippingDetails,
+                          hasMerchantReturnPolicy: returnPolicy,
+                        })),
+                      },
+              },
+            }
+          }),
+        }
+      : null
 
   return (
     <>
-      <BreadcrumbJsonLd
-        items={[
-          { name: "Početna", href: "/" },
-          { name: "Proizvodi", href: "/#products" },
-          { name: breadcrumbLabel[type] ?? type, href: `/proizvodi/${type}` },
-        ]}
-      />
+      <BreadcrumbJsonLd items={crumbs} />
       {productListJsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(productListJsonLd) }}
-        />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productListJsonLd) }} />
       )}
       <SiteHeader />
-      <main>
-        {/* Hero */}
-        <section className="relative min-h-[55vh] flex items-end overflow-hidden">
-          <Image
-            src={meta.heroImage}
-            alt={meta.heroAlt}
-            fill
-            sizes="100vw"
-            className="object-cover"
-            priority
-            placeholder="blur"
-            blurDataURL={BLUR_DATA_URL}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-foreground/80 via-foreground/40 to-foreground/20" />
-          <div className="relative z-10 mx-auto w-full max-w-7xl px-6 pb-16 pt-32">
-            <Link
-              href="/"
-              className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-primary-foreground/70 transition-colors hover:text-primary-foreground"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Nazad na početnu
-            </Link>
-            <p className="mb-2 text-sm font-medium uppercase tracking-widest text-accent">
-              {meta.subtitle}
-            </p>
-            <h1 className="max-w-3xl font-serif text-4xl font-bold leading-tight text-primary-foreground md:text-6xl">
-              {meta.title}
-            </h1>
-            <p className="mt-4 max-w-xl text-lg text-primary-foreground/80 leading-relaxed">
-              {meta.description}
-            </p>
-          </div>
-        </section>
+      <main id="main">
+        <PageHeader
+          crumbs={crumbs}
+          eyebrow={meta.eyebrow}
+          title={meta.title}
+          intro={meta.intro}
+          image={{ src: meta.heroImage, alt: meta.heroAlt }}
+        >
+          <CategorySwitcher current={type} />
+        </PageHeader>
 
-        {/* Features strip */}
-        <section className="border-b border-border bg-secondary py-12">
-          <div className="mx-auto max-w-7xl px-6">
-            <div className="grid gap-8 md:grid-cols-3">
-              {meta.features.map((feature) => (
-                <div key={feature.title} className="flex items-start gap-4">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                    <feature.icon className="h-6 w-6 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="font-serif text-lg font-bold text-foreground">
-                      {feature.title}
-                    </h3>
-                    <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
-                      {feature.description}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+        <DeliveryBar shippingText={shippingFromText(shippingConfig)} />
 
-        {/* Products Grid */}
-        <section className="bg-background py-20">
-          <div className="mx-auto max-w-7xl px-6">
-            <div className="text-center">
-              <p className="mb-2 text-sm font-medium uppercase tracking-widest text-primary">
-                Ponuda
-              </p>
-              <h2 className="font-serif text-3xl font-bold text-foreground md:text-4xl text-balance">
-                {type === "med"
-                  ? "Izaberite Vaš Med"
-                  : "Naši Pčelinji Proizvodi"}
-              </h2>
-            </div>
-
-            <div className="mx-auto mt-8 flex max-w-md items-center justify-center gap-2.5 rounded-full border border-accent/30 bg-accent/10 px-5 py-2.5 text-sm text-foreground">
-              <CalendarClock className="h-4 w-4 shrink-0 text-accent" />
-              <span>Narudžbe šaljemo svake srijede.</span>
+        <section id="ponuda" className="scroll-mt-24 py-16 md:py-20">
+          <div className="container-site">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+              <h2 className="heading-md text-foreground">{meta.gridTitle}</h2>
+              {typedProducts.length > 0 && (
+                <p className="text-sm text-muted-foreground">
+                  {typedProducts.length} {typedProducts.length % 10 === 1 && typedProducts.length % 100 !== 11 ? "proizvod" : "proizvoda"}
+                </p>
+              )}
             </div>
 
             {typedProducts.length > 0 ? (
-              <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {typedProducts.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
               </div>
             ) : (
-              <p className="mt-14 text-center text-muted-foreground">
-                Trenutno nema proizvoda u ovoj kategoriji.
-              </p>
+              <div className="mt-8 flex flex-col items-start gap-6 rounded-[1.25rem] border border-dashed border-border bg-card p-8 md:flex-row md:items-center md:justify-between md:p-10">
+                <div className="max-w-xl">
+                  <p className="font-serif text-2xl text-foreground">Proizvodi trenutno nisu u online prodaji</p>
+                  <p className="mt-2 leading-relaxed text-muted-foreground">
+                    Ponudu ove kategorije upravo osvježavamo. Nazovite nas ili pošaljite poruku i reći ćemo
+                    vam šta je dostupno, pa narudžbu dogovaramo direktno.
+                  </p>
+                </div>
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <a
+                    href={primaryPhone.href}
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground"
+                  >
+                    <Phone className="h-4 w-4" aria-hidden />
+                    {primaryPhone.display}
+                  </a>
+                  <Link
+                    href="/#kontakt"
+                    className="inline-flex h-11 items-center justify-center rounded-full border border-border px-6 text-sm font-semibold text-foreground"
+                  >
+                    Pošaljite poruku
+                  </Link>
+                </div>
+              </div>
             )}
           </div>
         </section>
 
-        {/* Related blog post */}
-        {(type === "med" || type === "polen") && (() => {
-          const blogLink =
-            type === "med"
-              ? { href: "/blog/art-of-extracting-raw-honey", label: "Vrcanje Sirovog Meda: Od Košnice do Tegle" }
-              : { href: "/blog/vodic-za-pcelarstvo", label: "Vodič za Pčelarstvo — Oprema, Sezona i Zdravlje Pčela" }
-          return (
-            <section className="border-t border-border bg-secondary/40 py-14">
-              <div className="mx-auto max-w-7xl px-6">
-                <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="text-sm font-medium uppercase tracking-widest text-primary">
-                      Iz našeg bloga
-                    </p>
-                    <p className="mt-1 font-serif text-xl font-bold text-foreground md:text-2xl">
-                      {blogLink.label}
-                    </p>
-                  </div>
-                  <Link
-                    href={blogLink.href}
-                    className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-primary px-5 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
-                  >
-                    Pročitajte članak
-                    <ArrowLeft className="h-4 w-4 rotate-180" />
-                  </Link>
-                </div>
-              </div>
-            </section>
-          )
-        })()}
-
-        {/* CTA */}
-        <section className="bg-secondary py-20">
-          <div className="mx-auto max-w-7xl px-6">
-            <div className="mx-auto max-w-2xl text-center">
-              <p className="mb-2 text-sm font-medium uppercase tracking-widest text-primary">
-                Naručivanje
-              </p>
-              <h2 className="font-serif text-3xl font-bold text-foreground md:text-4xl text-balance">
-                Kako Naručiti?
-              </h2>
-              <p className="mt-4 text-muted-foreground leading-relaxed">
-                Za narudžbe i sva pitanja, kontaktirajte nas direktno putem
-                telefona ili e-maila. Ili dodajte proizvode u korpu i naručite
-                online.
-              </p>
-              <div className="mt-10 grid gap-6 sm:grid-cols-2">
-                <div className="rounded-lg border border-border bg-card p-6">
-                  <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
-                    Telefon
-                  </p>
-                  <p className="mt-2 font-serif text-xl font-bold text-foreground">
-                    +387 66 861 439
-                  </p>
-                </div>
-                <div className="rounded-lg border border-border bg-card p-6">
-                  <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
-                    E-mail
-                  </p>
-                  <p className="mt-2 font-serif text-xl font-bold text-foreground">
-                    milos.ljubojevic36@gmail.com
-                  </p>
-                </div>
-              </div>
-              <Button
-                size="lg"
-                className="mt-8 bg-primary text-primary-foreground hover:bg-primary/90"
-                asChild
-              >
-                <Link href="/#contact">Pošaljite Poruku</Link>
-              </Button>
-            </div>
+        <section className="pb-16 md:pb-20">
+          <div className="container-site">
+            <ul className="grid gap-5 md:grid-cols-3">
+              {meta.features.map(({ icon: Icon, title, description }) => (
+                <li key={title} className="rounded-[1.25rem] bg-secondary/70 p-7">
+                  <Icon className="h-6 w-6 text-primary" aria-hidden />
+                  <h3 className="mt-5 font-serif text-xl text-foreground">{title}</h3>
+                  <p className="mt-2 leading-relaxed text-muted-foreground">{description}</p>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
+
+        <FaqSection
+          // The shop subset leaves out the Matice/Rojevi answer, so no bee prices are needed.
+          items={buildShopFaq(buildGeneralFaq(shippingConfig, NO_BEE_PRICES))}
+          title="Dostava, plaćanje i povrat"
+          intro="Sve što treba znati prije narudžbe."
+          className="border-t border-border"
+        />
+        <RelatedPost href={meta.blog.href} label={meta.blog.label} />
+        <ContactCta />
       </main>
       <SiteFooter />
     </>
-  );
+  )
 }

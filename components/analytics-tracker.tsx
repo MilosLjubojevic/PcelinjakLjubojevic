@@ -56,6 +56,8 @@ export function AnalyticsTracker() {
         trackEvent("click_outbound", { link_url: href, link_text: link.textContent?.trim() })
       } else if (href.startsWith("tel:")) {
         trackEvent("click_phone", { phone_number: href.replace("tel:", "") })
+      } else if (href.startsWith("viber:")) {
+        trackEvent("click_viber", { link_url: href })
       } else if (href.startsWith("mailto:")) {
         trackEvent("click_email", { email_address: href.replace("mailto:", "") })
       }

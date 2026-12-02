@@ -9,18 +9,11 @@ import { BLUR_DATA_URL } from "@/lib/image-utils"
 import {
   formatPrice,
   formatWeight,
+  parsePrice,
   type ProductWithOptions,
   type ProductPriceOption,
 } from "@/lib/types/database"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Minus, Plus, ShoppingCart } from "lucide-react"
 import { toast } from "sonner"
 
@@ -28,7 +21,7 @@ export function ProductCard({ product }: { product: ProductWithOptions }) {
   const { addItem } = useCart()
   const [options, setOptions] = useState(product.Product_price_options ?? [])
   const [selectedOptionId, setSelectedOptionId] = useState<string>(
-    options[0]?.id?.toString() ?? ""
+    (options.find((o) => o.stock > 0) ?? options[0])?.id?.toString() ?? ""
   )
   const [quantity, setQuantity] = useState(1)
   const [imageLoaded, setImageLoaded] = useState(false)
@@ -87,53 +80,82 @@ export function ProductCard({ product }: { product: ProductWithOptions }) {
         quantity,
       }],
     })
-    toast.success(`${product.product_name} dodan u korpu`)
+    toast.success(`${product.product_name} (${formatWeight(selectedOption.size)}) je u korpi`)
     setQuantity(1)
   }
 
-  return (
-    <Card className="group flex flex-col overflow-hidden border-border bg-card transition-shadow hover:shadow-lg">
-      <div className="relative aspect-[4/3] overflow-hidden">
-        {!imageLoaded && (
-          <div className="absolute inset-0 animate-pulse bg-accent" />
-        )}
-        <Image
-          src={product.image}
-          alt={product.alt || product.product_name}
-          fill
-          className={`object-cover transition-all duration-500 group-hover:scale-105 ${imageLoaded ? "opacity-100" : "opacity-0"}`}
-          placeholder="blur"
-          blurDataURL={BLUR_DATA_URL}
-          onLoad={handleImageLoad}
-        />
-      </div>
-      <CardContent className="flex flex-1 flex-col p-6">
-        <h3 className="font-serif text-xl font-bold text-card-foreground">
-          {product.product_name}
-        </h3>
-        <p className="mt-2 flex-1 text-sm text-muted-foreground leading-relaxed">
-          {product.desc}
-        </p>
+  const anyInStock = options.some((o) => o.stock > 0)
 
-        {options.length > 0 && (
-          <div className="mt-4 space-y-3">
-            {/* Price option selector */}
-            <Select
-              value={selectedOptionId}
-              onValueChange={setSelectedOptionId}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Izaberite opciju" />
-              </SelectTrigger>
-              <SelectContent>
-                {options.map((opt) => (
-                  <SelectItem key={opt.id} value={opt.id.toString()}>
-                    {formatWeight(opt.size)} — {formatPrice(opt.price)}
-                    {opt.stock <= 0 && " (Nema na stanju)"}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+  return (
+    <article
+      id={`proizvod-${product.id}`}
+      className="group flex scroll-mt-28 flex-col overflow-hidden rounded-[1.25rem] bg-card ring-1 ring-border transition-shadow hover:shadow-xl hover:shadow-black/5"
+    >
+      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+        {!imageLoaded && <div className="absolute inset-0 animate-pulse bg-secondary" />}
+        {product.image && (
+          <Image
+            src={product.image}
+            alt={product.alt || product.product_name}
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            className={`object-cover transition-all duration-700 ease-out group-hover:scale-[1.03] ${imageLoaded ? "opacity-100" : "opacity-0"}`}
+            placeholder="blur"
+            blurDataURL={BLUR_DATA_URL}
+            onLoad={handleImageLoad}
+          />
+        )}
+        {options.length > 0 && !anyInStock && (
+          <span className="absolute left-4 top-4 rounded-full bg-card/95 px-3 py-1 text-xs font-semibold text-foreground">
+            Trenutno rasprodano
+          </span>
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col p-6">
+        <h3 className="font-serif text-2xl leading-snug text-foreground">{product.product_name}</h3>
+        {product.desc && (
+          <p className="mt-2 text-[0.95rem] leading-relaxed text-muted-foreground">{product.desc}</p>
+        )}
+
+        {options.length > 0 ? (
+          <div className="mt-auto space-y-4 pt-6">
+            {/* Size options as chips — every price visible at a glance */}
+            <fieldset>
+              <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                Pakovanje
+              </legend>
+              <div className="flex flex-wrap gap-2">
+                {options.map((opt) => {
+                  const selected = opt.id.toString() === selectedOptionId
+                  const out = opt.stock <= 0
+                  return (
+                    <label
+                      key={opt.id}
+                      className={`flex cursor-pointer flex-col rounded-xl border px-3.5 py-2 text-left transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
+                        selected
+                          ? "border-primary bg-primary/[0.07]"
+                          : "border-border hover:border-foreground/30"
+                      } ${out ? "border-dashed bg-muted/40" : ""}`}
+                    >
+                      <input
+                        type="radio"
+                        name={`option-${product.id}`}
+                        value={opt.id}
+                        checked={selected}
+                        onChange={() => setSelectedOptionId(opt.id.toString())}
+                        className="sr-only"
+                      />
+                      <span className={`text-sm font-semibold ${out ? "text-muted-foreground line-through" : "text-foreground"}`}>{formatWeight(opt.size)}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {formatPrice(opt.price)}
+                        {out && " · nema"}
+                      </span>
+                    </label>
+                  )
+                })}
+              </div>
+            </fieldset>
 
             {selectedOption && (
               <p
@@ -141,60 +163,67 @@ export function ProductCard({ product }: { product: ProductWithOptions }) {
                   selectedOption.stock <= 0
                     ? "text-destructive"
                     : selectedOption.stock <= 5
-                      ? "text-accent"
-                      : "text-muted-foreground"
+                      ? "text-primary"
+                      : "text-olive"
                 }`}
+                aria-live="polite"
               >
                 {selectedOption.stock <= 0
-                  ? "Nema na stanju"
-                  : `Preostalo na stanju: ${selectedOption.stock} kom`}
+                  ? "Ovo pakovanje trenutno nemamo na stanju"
+                  : selectedOption.stock <= 5
+                    ? `Još samo ${selectedOption.stock} kom na stanju`
+                    : "Na stanju"}
               </p>
             )}
 
-            {/* Quantity */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
+              <div className="flex h-12 items-center rounded-full border border-border" role="group" aria-label="Količina">
+                <button
+                  type="button"
+                  className="flex h-12 w-11 items-center justify-center rounded-l-full text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  disabled={quantity <= 1}
+                  aria-label="Smanji količinu"
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                </button>
+                <span className="w-7 text-center text-sm font-semibold tabular-nums" aria-live="polite">
+                  {quantity}
+                </span>
+                <button
+                  type="button"
+                  className="flex h-12 w-11 items-center justify-center rounded-r-full text-muted-foreground transition-colors hover:text-foreground"
+                  onClick={() => setQuantity((q) => q + 1)}
+                  aria-label="Povećaj količinu"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
               <Button
-                variant="outline"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                onClick={handleAdd}
+                disabled={!selectedOption || (selectedOption?.stock ?? 0) <= 0}
+                className="h-12 flex-1 rounded-full bg-primary text-[0.95rem] font-semibold text-primary-foreground hover:bg-primary/90"
               >
-                <Minus className="h-3.5 w-3.5" />
-              </Button>
-              <span className="w-8 text-center text-sm font-medium">
-                {quantity}
-              </span>
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => setQuantity((q) => q + 1)}
-              >
-                <Plus className="h-3.5 w-3.5" />
+                <ShoppingCart className="mr-2 h-4 w-4" />
+                {selectedOption
+                  ? `Dodaj · ${formatPrice(String(parsePrice(selectedOption.price) * quantity))}`
+                  : "Dodaj u korpu"}
               </Button>
             </div>
-
-            {/* Add to cart */}
+          </div>
+        ) : (
+          <div className="mt-auto pt-6">
+            <p className="text-sm text-muted-foreground">Cijenu i dostupnost provjerite kod nas.</p>
             <Button
-              onClick={handleAdd}
-              disabled={!selectedOption || (selectedOption?.stock ?? 0) <= 0}
-              className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
+              className="mt-3 h-12 w-full rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
+              asChild
             >
-              <ShoppingCart className="mr-2 h-4 w-4" />
-              Dodaj u Korpu
+              <a href="/#kontakt">Pitajte za ovaj proizvod</a>
             </Button>
           </div>
         )}
-
-        {options.length === 0 && (
-          <Button
-            className="mt-4 w-full bg-primary text-primary-foreground hover:bg-primary/90"
-            asChild
-          >
-            <a href="/#contact">Kontaktirajte Nas</a>
-          </Button>
-        )}
-      </CardContent>
-    </Card>
+      </div>
+    </article>
   )
 }

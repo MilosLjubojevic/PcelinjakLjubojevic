@@ -4,12 +4,14 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
-import { LogOut, Package, ShoppingBag } from "lucide-react"
+import { LogOut, Package, ShoppingBag, Tag, Truck } from "lucide-react"
 import Image from "next/image"
 
 const navItems = [
   { label: "Proizvodi", href: "/admin", icon: Package },
   { label: "Narudžbe", href: "/admin/narudzbe", icon: ShoppingBag },
+  { label: "Dostava", href: "/admin/dostava", icon: Truck },
+  { label: "Cijene", href: "/admin/cijene", icon: Tag },
 ]
 
 export function AdminNav({ userEmail }: { userEmail: string }) {

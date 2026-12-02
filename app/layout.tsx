@@ -1,23 +1,43 @@
 import type { Metadata, Viewport } from 'next'
 import { Suspense } from 'react'
-import { DM_Sans, Playfair_Display } from 'next/font/google'
+import { Fraunces, Instrument_Sans, Caveat } from 'next/font/google'
 import Script from 'next/script'
 import { CartProvider } from '@/lib/cart-context'
 import { BASE_URL } from '@/lib/constants'
+import { ogDefaults } from '@/lib/seo'
+import { getShippingConfig } from '@/lib/supabase/public'
 import { Toaster } from '@/components/ui/sonner'
 import { AnalyticsTracker } from '@/components/analytics-tracker'
 import './globals.css'
 
-const dmSans = DM_Sans({ subsets: ["latin"], variable: "--font-dm-sans" });
-const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfair" });
+// Warm serif for headings, clean sans for body, handwritten for small brand touches.
+// latin-ext is required for č, ć, đ, š, ž.
+const display = Fraunces({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-display",
+  axes: ["SOFT", "WONK", "opsz"],
+  display: "swap",
+})
+const body = Instrument_Sans({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-body",
+  display: "swap",
+})
+const hand = Caveat({
+  subsets: ["latin", "latin-ext"],
+  weight: ["500"],
+  variable: "--font-hand-family",
+  display: "swap",
+})
 
 export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
   title: {
-    default: 'Pčelinjak Ljubojević | Domaći Med, Polen i Pčelinji Proizvodi',
+    default: 'Domaći med Bijeljina — Pčelinjak Ljubojević, Donji Brodac',
     template: '%s | Pčelinjak Ljubojević',
   },
-  description: 'Porodični pčelinjak sa 45 godina tradicije. Domaći med, polen, propolis i matice — preko 200 košnica. Naručite direktno od pčelara.',
+  description: 'Porodični pčelinjak iz Donjeg Broca kod Bijeljine. Domaći med iz Semberije, polen i propolis uz dostavu po BiH i plaćanje pouzećem. Matice i rojevi.',
+  applicationName: 'Pčelinjak Ljubojević',
   icons: {
     icon: [
       { url: '/icon-16x16.png', sizes: '16x16', type: 'image/png' },
@@ -27,38 +47,24 @@ export const metadata: Metadata = {
     ],
     apple: '/apple-icon.png',
   },
-  openGraph: {
-    type: 'website',
-    locale: 'sr_Latn',
-    siteName: 'Pčelinjak Ljubojević',
-    images: [
-      {
-        url: '/images/HeaderBeeyard.jpg',
-        width: 1200,
-        height: 630,
-        alt: 'Pčelinjak Ljubojević — domaći med i pčelinji proizvodi',
-      },
-    ],
-  },
+  openGraph: ogDefaults,
   twitter: {
     card: 'summary_large_image',
-  },
-  alternates: {
-    canonical: '/',
   },
 }
 
 export const viewport: Viewport = {
-  themeColor: '#5a7a3a',
+  themeColor: '#f7f1e6',
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const shippingConfig = await getShippingConfig()
   return (
-    <html lang="sr-Latn" className={`${dmSans.variable} ${playfair.variable}`} suppressHydrationWarning>
+    <html lang="sr-Latn" className={`${display.variable} ${body.variable} ${hand.variable}`} suppressHydrationWarning>
       <body className="font-sans antialiased" suppressHydrationWarning>
         <Script src="https://www.googletagmanager.com/gtag/js?id=AW-964-424-1033" strategy="afterInteractive" />
         <Script id="google-analytics" strategy="afterInteractive">
@@ -73,7 +79,7 @@ export default function RootLayout({
         <Suspense>
           <AnalyticsTracker />
         </Suspense>
-        <CartProvider>
+        <CartProvider shippingConfig={shippingConfig}>
           {children}
         </CartProvider>
         <Toaster />

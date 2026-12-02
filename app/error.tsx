@@ -16,7 +16,7 @@ export default function Error({
         <p className="text-sm font-medium uppercase tracking-widest text-primary">
           Greška
         </p>
-        <h1 className="mt-2 font-serif text-4xl font-bold text-foreground md:text-5xl">
+        <h1 className="mt-2 font-serif text-4xl font-medium text-foreground md:text-5xl">
           Nešto je pošlo po zlu
         </h1>
         <p className="mt-4 max-w-md text-muted-foreground leading-relaxed">

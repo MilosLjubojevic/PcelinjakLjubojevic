@@ -1,13 +1,16 @@
 import type { Metadata } from "next"
+import { ogDefaults } from "@/lib/seo"
 import Link from "next/link"
 import { SiteHeader } from "@/components/site-header"
 import { SiteFooter } from "@/components/site-footer"
+import { site } from "@/lib/site-config"
 
 export const metadata: Metadata = {
-  title: "Politika Privatnosti | Pčelinjak Ljubojević",
+  title: "Politika privatnosti",
   description:
     "Politika privatnosti Pčelinjaka Ljubojević — kako prikupljamo, koristimo i štitimo vaše lične podatke.",
   robots: { index: true, follow: true },
+  openGraph: { ...ogDefaults, url: "/politika-privatnosti" },
   alternates: { canonical: "/politika-privatnosti" },
 }
 
@@ -15,12 +18,12 @@ export default function PolitikaPrivatnostiPage() {
   return (
     <>
       <SiteHeader />
-      <main className="bg-background">
+      <main id="main" className="bg-background pt-[4.5rem]">
         <section className="mx-auto max-w-3xl px-6 py-20 md:py-28">
           <p className="mb-2 text-sm font-medium uppercase tracking-widest text-primary">
             Pravne napomene
           </p>
-          <h1 className="font-serif text-4xl font-bold leading-tight text-foreground md:text-5xl">
+          <h1 className="font-serif text-4xl font-medium leading-tight text-foreground md:text-5xl">
             Politika Privatnosti
           </h1>
           <p className="mt-4 text-muted-foreground">
@@ -29,7 +32,7 @@ export default function PolitikaPrivatnostiPage() {
 
           <div className="mt-12 space-y-10 text-foreground/85 leading-relaxed">
             <section>
-              <h2 className="font-serif text-2xl font-bold text-foreground mb-4">
+              <h2 className="font-serif text-2xl font-medium text-foreground mb-4">
                 1. Ko prikuplja podatke
               </h2>
               <p>
@@ -41,7 +44,7 @@ export default function PolitikaPrivatnostiPage() {
             </section>
 
             <section>
-              <h2 className="font-serif text-2xl font-bold text-foreground mb-4">
+              <h2 className="font-serif text-2xl font-medium text-foreground mb-4">
                 2. Koji podaci se prikupljaju
               </h2>
               <p className="mb-3">Prikupljamo isključivo podatke koje nam sami dostavite:</p>
@@ -59,7 +62,7 @@ export default function PolitikaPrivatnostiPage() {
             </section>
 
             <section>
-              <h2 className="font-serif text-2xl font-bold text-foreground mb-4">
+              <h2 className="font-serif text-2xl font-medium text-foreground mb-4">
                 3. Svrha obrade podataka
               </h2>
               <p className="mb-3">Vaše podatke koristimo isključivo za:</p>
@@ -75,7 +78,7 @@ export default function PolitikaPrivatnostiPage() {
             </section>
 
             <section>
-              <h2 className="font-serif text-2xl font-bold text-foreground mb-4">
+              <h2 className="font-serif text-2xl font-medium text-foreground mb-4">
                 4. Čuvanje podataka
               </h2>
               <p>
@@ -86,7 +89,7 @@ export default function PolitikaPrivatnostiPage() {
             </section>
 
             <section>
-              <h2 className="font-serif text-2xl font-bold text-foreground mb-4">
+              <h2 className="font-serif text-2xl font-medium text-foreground mb-4">
                 5. Vaša prava
               </h2>
               <p className="mb-3">Imate pravo da:</p>
@@ -99,16 +102,16 @@ export default function PolitikaPrivatnostiPage() {
               <p className="mt-3">
                 Zahtjeve možete uputiti na:{" "}
                 <a
-                  href="mailto:milos.ljubojevic36@gmail.com"
+                  href={`mailto:${site.email}`}
                   className="font-medium text-primary underline underline-offset-2 hover:text-primary/80"
                 >
-                  milos.ljubojevic36@gmail.com
+                  {site.email}
                 </a>
               </p>
             </section>
 
             <section>
-              <h2 className="font-serif text-2xl font-bold text-foreground mb-4">
+              <h2 className="font-serif text-2xl font-medium text-foreground mb-4">
                 6. Kolačići (Cookies)
               </h2>
               <p>
@@ -119,17 +122,17 @@ export default function PolitikaPrivatnostiPage() {
             </section>
 
             <section>
-              <h2 className="font-serif text-2xl font-bold text-foreground mb-4">
+              <h2 className="font-serif text-2xl font-medium text-foreground mb-4">
                 7. Kontakt
               </h2>
               <p>
                 Za sva pitanja u vezi sa zaštitom privatnosti obratite nam se:
               </p>
               <address className="mt-3 not-italic space-y-1 text-muted-foreground">
-                <p>Pčelinjak Ljubojević — Miloš Ljubojević</p>
-                <p>Donji Brodac 90, 76300 Bijeljina, BiH</p>
-                <p>Tel: <a href="tel:+38766861439" className="text-primary hover:underline">+387 66 861 439</a></p>
-                <p>Email: <a href="mailto:milos.ljubojevic36@gmail.com" className="text-primary hover:underline">milos.ljubojevic36@gmail.com</a></p>
+                <p>{site.name} — {site.owner}</p>
+                <p>{site.address.street}, {site.address.postalCode} {site.address.city}, BiH</p>
+                <p>Tel: <a href={site.phones[0].href} className="text-primary hover:underline">{site.phones[0].display}</a></p>
+                <p>Email: <a href={`mailto:${site.email}`} className="text-primary hover:underline">{site.email}</a></p>
               </address>
             </section>
           </div>

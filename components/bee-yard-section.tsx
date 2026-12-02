@@ -1,9 +1,7 @@
 import Image from "next/image";
-import { MapPin } from "lucide-react";
+import { MapPin, ArrowUpRight } from "lucide-react";
+import { site } from "@/lib/site-config";
 import { BLUR_DATA_URL } from "@/lib/image-utils";
-
-const MAPS_URL =
-  "https://www.google.com/maps/place/Pcelinjak+Ljubojevic/data=!4m2!3m1!1s0x0:0x675e009c76f6e038?sa=X&ved=1t:2428&ictx=111";
 
 const images = [
   {
@@ -22,21 +20,21 @@ const images = [
   },
   {
     src: "/images/pcelinjak/SlikaMedaUKanti.jpeg",
-    alt: "Svježe izvrcan domaći med u kanti — prirodni livadski med",
+    alt: "Svježe izvrcan med u posudi",
     desktopSpan: "",
     mobileSpan: "aspect-[4/3]",
     sizes: "(max-width: 768px) 50vw, 25vw",
   },
   {
     src: "/images/pcelinjak/SlikaPceleNaEvodiji.jpg",
-    alt: "Pčele na evodiji — prirodna paša na Pčelinjaku Ljubojević",
+    alt: "Pčele na cvjetovima evodije",
     desktopSpan: "md:col-span-2 md:row-span-2",
     mobileSpan: "col-span-2 aspect-[4/3]",
     sizes: "(max-width: 768px) 100vw, 50vw",
   },
   {
     src: "/images/pcelinjak/SlikaZatvorenogMedaURamu.jpg",
-    alt: "Zatvoreni med u saću — poklopljene ćelije pune meda",
+    alt: "Poklopljene ćelije pune meda u saću",
     desktopSpan: "",
     mobileSpan: "aspect-[4/3]",
     sizes: "(max-width: 768px) 50vw, 25vw",
@@ -57,35 +55,35 @@ const images = [
   },
   {
     src: "/images/pcelinjak/SlikaLeglaURamu.jpg",
-    alt: "Zdravo pčelinje leglo u ramu — znak jake pčelinje zajednice",
+    alt: "Ram sa zdravim pčelinjim leglom",
     desktopSpan: "",
     mobileSpan: "aspect-[4/3]",
     sizes: "(max-width: 768px) 50vw, 25vw",
   },
   {
     src: "/images/pcelinjak/SlikaPolena.jpg",
-    alt: "Prirodni pčelinji polen — bogat izvor vitamina i minerala",
+    alt: "Cvjetni polen koji su pčele donijele u košnicu",
     desktopSpan: "",
     mobileSpan: "aspect-[4/3]",
     sizes: "(max-width: 768px) 50vw, 25vw",
   },
   {
     src: "/images/pcelinjak/SlikaPcelinjakaUSumi.jpg",
-    alt: "Pčelinjak Ljubojević u šumi — košnice okružene prirodom",
+    alt: "Košnice Pčelinjaka Ljubojević uz šumu",
     desktopSpan: "md:col-span-2",
     mobileSpan: "col-span-2 aspect-[16/9]",
     sizes: "(max-width: 768px) 100vw, 50vw",
   },
   {
     src: "/images/pcelinjak/SlikaRegistracijePcelinjaka.jpg",
-    alt: "Registrovan pčelinjak — legalan uzgoj pčela i proizvodnja meda",
+    alt: "Tabla sa oznakom registrovanog pčelinjaka",
     desktopSpan: "",
     mobileSpan: "aspect-[4/3]",
     sizes: "(max-width: 768px) 50vw, 25vw",
   },
   {
     src: "/images/pcelinjak/PcelaNaPolenu.jpg",
-    alt: "Pčela na cvijetu sakuplja polen — prirodno oprašivanje",
+    alt: "Pčela sakuplja polen na cvijetu",
     desktopSpan: "",
     mobileSpan: "aspect-[4/3]",
     sizes: "(max-width: 768px) 50vw, 25vw",
@@ -94,63 +92,60 @@ const images = [
 
 export function BeeYardSection() {
   return (
-    <section id="bee-yard" className="scroll-mt-20 bg-secondary py-24">
-      <div className="mx-auto w-full px-6">
-        <div className="text-center">
-          <p className="mb-2 text-sm font-medium uppercase tracking-widest text-primary">
-            Naš Pčelinjak
-          </p>
-          <h2 className="font-serif text-4xl font-bold text-foreground md:text-5xl text-balance">
-            Gdje Nastaje Naš Med
-          </h2>
-          <a
-            href={MAPS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mx-auto mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary transition-colors hover:bg-primary/20"
-          >
-            <MapPin className="h-4 w-4" />
-            Bijeljina, Donji Brodac 90
-          </a>
-          <p className="mx-auto mt-4 max-w-2xl text-muted-foreground leading-relaxed">
-            Zavirite u svakodnevni život na pčelinjaku — od pregleda društava
-            i njege matica, preko vrcanja meda, do sakupljanja polena i
-            propolisa. Priroda i pčele su naši najbolji saradnici.
-          </p>
+    <section id="pcelinjak" className="scroll-mt-24 border-y border-border bg-card py-20 md:py-28">
+      <div className="container-site">
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-7">
+            <p className="eyebrow">Naš pčelinjak</p>
+            <h2 className="heading-lg mt-5 text-foreground">Ovdje nastaje naš med</h2>
+          </div>
+          <div className="lg:col-span-5">
+            <p className="lead">
+              Pregledi društava, matice i leglo, ramovi puni meda, polen i paša oko pčelinjaka.
+              Sve fotografije su sa naših pčelinjaka.
+            </p>
+            <a
+              href={site.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-5 inline-flex items-center gap-2 rounded-full bg-olive-soft px-4 py-2 text-sm font-medium text-olive transition-colors hover:bg-olive-soft/70"
+            >
+              <MapPin className="h-4 w-4" aria-hidden />
+              {site.address.street}, {site.address.city}
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+            </a>
+          </div>
         </div>
 
-        <div className="mt-14 grid grid-cols-2 gap-3 md:gap-5 md:grid-cols-4 md:auto-rows-[280px]">
-          {images.map((img) => (
-            <div
+        <ul className="mt-12 grid grid-cols-2 gap-3 md:auto-rows-[260px] md:grid-cols-4 md:gap-4">
+          {images.map((img, i) => (
+            <li
               key={img.src}
-              className={`group relative overflow-hidden rounded-lg ${img.mobileSpan} md:aspect-auto ${img.desktopSpan}`}
+              className={`group relative overflow-hidden rounded-xl bg-muted ${img.mobileSpan} md:aspect-auto ${img.desktopSpan} ${i >= 6 ? "hidden md:block" : ""}`}
             >
               <Image
                 src={img.src}
                 alt={img.alt}
                 fill
                 sizes={img.sizes}
-                className="object-cover transition-transform duration-500 group-hover:scale-105"
+                className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                 placeholder="blur"
                 blurDataURL={BLUR_DATA_URL}
               />
-              <div className="absolute inset-0 bg-foreground/0 transition-colors duration-300 group-hover:bg-foreground/10" />
-            </div>
+              <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent px-4 pb-3 pt-10 text-xs font-medium text-white opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100">
+                {img.alt}
+              </span>
+            </li>
           ))}
-
-          <div className="col-span-2 flex items-center justify-center gap-4 rounded-lg bg-primary/5 aspect-[4/3] md:aspect-auto">
-            <Image
-              src="/LogoPcele.png"
-              alt="Logo Pčelinjak Ljubojević"
-              width={64}
-              height={64}
-              className="rounded-full"
-            />
-            <span className="font-serif text-2xl font-semibold text-foreground md:text-3xl">
-              Pčelinjak Ljubojević
-            </span>
-          </div>
-        </div>
+          <li className="col-span-2 flex items-center justify-center rounded-xl bg-secondary/70 p-8 text-center md:col-span-2">
+            <p className="font-hand text-3xl leading-snug text-foreground md:text-4xl">
+              Dođite po med vikendom
+              <span className="mt-2 block font-sans text-sm font-medium text-muted-foreground">
+                {site.hours.weekend} · {site.hours.weekdays.toLowerCase()}
+              </span>
+            </p>
+          </li>
+        </ul>
       </div>
     </section>
   );

@@ -1,109 +1,132 @@
-import Link from "next/link";
-import Image from "next/image";
-import { MapPin } from "lucide-react";
+import Link from "next/link"
+import Image from "next/image"
+import { MapPin, Phone, Mail, Clock } from "lucide-react"
+import { posts } from "@/lib/blog-data"
+import { site, productCategories } from "@/lib/site-config"
+import { MobileActionBar } from "@/components/mobile-action-bar"
 
-const MAPS_URL =
-  "https://www.google.com/maps/place/Pcelinjak+Ljubojevic/data=!4m2!3m1!1s0x0:0x675e009c76f6e038?sa=X&ved=1t:2428&ictx=111";
-
-const footerLinks = {
-  Navigacija: [
-    { label: "O Nama", href: "/#about" },
-    { label: "Pčelinjak", href: "/#bee-yard" },
-    { label: "Proizvodi", href: "/#products" },
-    { label: "Blog", href: "/#blog" },
-    { label: "Kontakt", href: "/#contact" },
-    { label: "Politika Privatnosti", href: "/politika-privatnosti" },
-    { label: "Uslovi Isporuke", href: "/uslovi-isporuke" },
-  ],
-  Resursi: [
-    { label: "Vodič za Pčelarstvo", href: "/blog/vodic-za-pcelarstvo" },
-    { label: "Proljetni Pregled Košnica", href: "/blog/spring-hive-inspections" },
-    { label: "Vrcanje Sirovog Meda", href: "/blog/art-of-extracting-raw-honey" },
-    { label: "Značaj Pčela u Oprašivanju", href: "/blog/znacaj-pcela-u-oprasivanju" },
-    { label: "Prezimljavanje Pčela", href: "/blog/prezimljavanje-pcela" },
-  ],
-};
+const pages = [
+  { label: "Naša priča", href: "/#nasa-prica" },
+  { label: "Naš pčelinjak", href: "/#pcelinjak" },
+  { label: "Kako naručiti", href: "/#kako-naruciti" },
+  { label: "Savjeti i blog", href: "/blog" },
+  { label: "Kontakt", href: "/#kontakt" },
+]
 
 export function SiteFooter() {
+  const year = new Date().getFullYear()
+  const latestPosts = [...posts].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4)
+
   return (
-    <footer className="border-t border-border bg-card">
-      <div className="mx-auto max-w-7xl px-6 py-16">
-        <div className="grid gap-12 md:grid-cols-4">
-          <div className="md:col-span-2">
-            <Link href="/" className="flex items-center gap-2">
-              <Image
-                src="/LogoPcele.png"
-                alt="Pčelinjak Ljubojević Logo"
-                width={32}
-                height={32}
-                className="rounded-full"
-              />
-              <span className="font-serif text-xl font-bold text-card-foreground">
-                Pčelinjak Ljubojević
-              </span>
-            </Link>
-            <p className="mt-4 max-w-sm text-sm text-muted-foreground leading-relaxed">
-              Porodični pčelinjak sa 45 godina tradicije — proizvodnja domaćeg
-              meda, polena, propolisa, matične mliječi i prodaja pčelinjih matica.
-            </p>
-            <a
-              href={MAPS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-3 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary"
-            >
-              <MapPin className="h-4 w-4" />
-              Bijeljina, Donji Brodac 90
-            </a>
+    <>
+      <footer className="bg-bark text-bark-foreground">
+        <div className="container-site py-16 md:py-20">
+          <div className="grid gap-12 lg:grid-cols-12">
+            <div className="lg:col-span-4">
+              <Link href="/" className="inline-flex items-center gap-3">
+                <span className="rounded-full bg-bark-foreground p-1"><Image src="/LogoPcele.png" alt="" width={40} height={40} className="rounded-full" /></span>
+                <span className="font-serif text-2xl">{site.name}</span>
+              </Link>
+              <p className="mt-5 max-w-sm text-[0.95rem] leading-relaxed text-bark-foreground/70">
+                Porodični pčelinjak iz Donjeg Broca kod Bijeljine. Domaći med i
+                pčelinji proizvodi iz Semberije — direktno od pčelara.
+              </p>
+              <p className="mt-6 font-hand text-2xl text-honey">{site.family}</p>
+            </div>
+
+            <div className="grid gap-10 sm:grid-cols-3 lg:col-span-8">
+              <FooterColumn title="Proizvodi">
+                {productCategories.map((c) => (
+                  <FooterLink key={c.slug} href={c.href}>{c.name}</FooterLink>
+                ))}
+                <FooterLink href="/uslovi-isporuke">Dostava i plaćanje</FooterLink>
+              </FooterColumn>
+
+              <FooterColumn title="Pčelinjak">
+                {pages.map((p) => (
+                  <FooterLink key={p.href} href={p.href}>{p.label}</FooterLink>
+                ))}
+              </FooterColumn>
+
+              <FooterColumn title="Iz bloga">
+                {latestPosts.map((p) => (
+                  <FooterLink key={p.slug} href={`/blog/${p.slug}`}>{p.title.split(/[:–—(]/)[0].trim()}</FooterLink>
+                ))}
+              </FooterColumn>
+            </div>
           </div>
 
-          {Object.entries(footerLinks).map(([heading, links]) => (
-            <div key={heading}>
-              <h4 className="text-sm font-semibold uppercase tracking-wider text-foreground">
-                {heading}
-              </h4>
-              <ul className="mt-4 space-y-3">
-                {links.map((link) => (
-                  <li key={link.label}>
-                    <a
-                      href={link.href}
-                      className="text-sm text-muted-foreground transition-colors hover:text-primary"
-                    >
-                      {link.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+          <address className="mt-14 grid gap-6 border-t border-bark-foreground/15 pt-10 not-italic sm:grid-cols-2 lg:grid-cols-4">
+            <FooterInfo icon={MapPin} label="Adresa">
+              <a href={site.mapsUrl} target="_blank" rel="noopener noreferrer" className="hover:text-honey">
+                {site.address.street}, {site.address.postalCode} {site.address.city}
+              </a>
+            </FooterInfo>
+            <FooterInfo icon={Phone} label="Telefon">
+              {site.phones.map((p) => (
+                <a key={p.href} href={p.href} className="block hover:text-honey">{p.display}</a>
+              ))}
+              <a href={site.viber.href} className="block hover:text-honey">Viber: {site.viber.display}</a>
+            </FooterInfo>
+            <FooterInfo icon={Mail} label="E-mail">
+              <a href={`mailto:${site.email}`} className="break-all hover:text-honey">{site.email}</a>
+            </FooterInfo>
+            <FooterInfo icon={Clock} label="Radno vrijeme">
+              <span className="block">{site.hours.weekend}</span>
+              <span className="block">{site.hours.weekdays}</span>
+            </FooterInfo>
+          </address>
 
-        <div className="mt-16 flex flex-col items-center justify-between gap-4 border-t border-border pt-8 md:flex-row">
-          <p className="text-xs text-muted-foreground">
-            2026 Pčelinjak Ljubojević. Sva prava zadržana.
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Domaći med i pčelinji proizvodi — direktno od pčelara.
-          </p>
+          <div className="mt-12 flex flex-col gap-4 border-t border-bark-foreground/15 pt-8 text-xs text-bark-foreground/70 md:flex-row md:items-center md:justify-between">
+            <p>© {year} {site.name}, {site.address.village}, {site.address.city}.</p>
+            <div className="flex flex-wrap gap-x-6 gap-y-2">
+              <Link href="/politika-privatnosti" className="hover:text-bark-foreground">Politika privatnosti</Link>
+              <Link href="/uslovi-isporuke" className="hover:text-bark-foreground">Uslovi isporuke i povrata</Link>
+              <Link href="/login" className="hover:text-bark-foreground" rel="nofollow">Prijava</Link>
+            </div>
+          </div>
         </div>
-      </div>
-    </footer>
-  );
+      </footer>
+      <MobileActionBar />
+    </>
+  )
 }
 
-function HexagonIcon({ className }: { className?: string }) {
+function FooterColumn({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-    </svg>
-  );
+    <div>
+      <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-honey">{title}</h2>
+      <ul className="mt-5 space-y-3">{children}</ul>
+    </div>
+  )
+}
+
+function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <li>
+      <Link href={href} className="text-[0.93rem] text-bark-foreground/75 transition-colors hover:text-bark-foreground">
+        {children}
+      </Link>
+    </li>
+  )
+}
+
+function FooterInfo({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: React.ComponentType<{ className?: string }>
+  label: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className="flex gap-3">
+      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-honey" />
+      <div className="text-sm leading-relaxed text-bark-foreground/80">
+        <p className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-bark-foreground/70">{label}</p>
+        {children}
+      </div>
+    </div>
+  )
 }

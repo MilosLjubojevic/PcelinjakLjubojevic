@@ -25,14 +25,21 @@ export type BlogPost = {
   images: { src: string; alt: string; caption?: string }[];
   content: string[];
   sections?: BlogSection[];
-  cta?: { text: string; href: string };
+  cta?: { text: string; href: string; heading?: string };
+  /** Shorter <title> for search results (≤ ~37 chars + brand). Falls back to title. */
+  seoTitle?: string;
+  /** ≤ ~155 chars meta description. Falls back to excerpt. */
+  seoDescription?: string;
   relatedSlugs?: string[];
 };
 
 export const posts: BlogPost[] = [
   {
     slug: "vodic-za-pcelarstvo",
-    title: "Vodič za Pčelarstvo za Početnike i Iskusne Pčelare (2026)",
+    seoTitle: "Vodič za pčelarstvo za početnike",
+    seoDescription:
+      "Kako početi s pčelarstvom: oprema, lokacija pčelinjaka, sezonski rad, vrcanje, bolesti i prezimljavanje. Savjeti iz decenija rada na pčelinjaku u Semberiji.",
+    title: "Vodič za pčelarstvo za početnike i iskusne pčelare (2026)",
     excerpt:
       "Sve što trebate znati o pčelarstvu — oprema za početnike, odabir lokacije pčelinjaka, sezonsko upravljanje košnicama, vrcanje meda, liječenje bolesti i prezimljavanje pčela. Praktičan priručnik sa 40+ godina iskustva.",
     date: "2026-02-21",
@@ -171,13 +178,18 @@ export const posts: BlogPost[] = [
           alt: "Pčela na cvijetu — početak bavljenja pčelarstvom",
         },
         content: [
-          "Za početnike se preporučuju 2 do 3 košnice. Sa jednom košnicom nemate mogućnost poređenja, dok vam više košnica omogućava da uočite razlike u razvoju zajednica, procijenite kvalitet matice i naučite prepoznavati zdrava od problematičnih društava. Početna investicija za 3 kompletne LR košnice sa pčelama, opremom i alatom kreće se između 800 i 1.200 KM.",
+          "Koliko košnica je potrebno za početak? Za početnike se preporučuju 2 do 3 košnice. Sa jednom košnicom nemate mogućnost poređenja, dok vam više košnica omogućava da uočite razlike u razvoju zajednica, procijenite kvalitet matice i naučite prepoznavati zdrava od problematičnih društava. Početna investicija za 3 kompletne LR košnice sa pčelama, opremom i alatom kreće se između 800 i 1.200 KM.",
           "Kada je najbolje vrijeme za početak pčelarenja? Proljeće (april–maj) je idealno vrijeme za nabavku prvih košnica jer pčele tada aktivno razvijaju zajednice, cvjetanje je u punom jeku i imate cijelu sezonu pred sobom za učenje. Međutim, priprema počinje zimi — koristite hladne mjesece za edukaciju, nabavku opreme i odabir lokacije za pčelinjak.",
           "Kada se vrši prvo vrcanje meda? Prvo vrcanje meda obično se obavlja krajem maja ili početkom juna, zavisno od regije i glavne paše (bagrem, lipa). Med je spreman za vrcanje kada je 80% saća poklopljeno. Početnici u prvoj godini često neće vrcati uopšte jer zajednica koristi med za vlastiti razvoj — i to je potpuno normalno.",
           "Koliko meda proizvede jedna košnica godišnje? Prinos zavisi od lokacije, paše, snage zajednice i vremenskih uslova. U prosječnoj sezoni u BiH, jedna košnica može dati 10–15 kg meda, dok izuzetno jake zajednice na bogatoj paši mogu proizvesti i preko 20 kg.",
         ],
       },
     ],
+    cta: {
+      heading: "Počinjete sa pčelarstvom?",
+      text: "Pogledajte naše matice, rojeve i društva",
+      href: "/proizvodi/matice",
+    },
     relatedSlugs: [
       "spring-hive-inspections",
       "prezimljavanje-pcela",
@@ -186,7 +198,10 @@ export const posts: BlogPost[] = [
   },
   {
     slug: "spring-hive-inspections",
-    title: "Proljetni Pregled Košnica: Šta Provjeriti u Pčelinjaku",
+    seoTitle: "Proljetni pregled košnica",
+    seoDescription:
+      "Šta provjeriti na proljetnom pregledu košnica u BiH: snaga društva, matica, zalihe hrane, zdravlje pčela i najčešće greške pčelara.",
+    title: "Proljetni pregled košnica: šta provjeriti u pčelinjaku",
     excerpt:
       "Proljeće je najvažniji period u godini za svakog pčelara. Saznajte šta provjeriti tokom proljetnog pregleda košnica, kada ga obaviti i na šta posebno obratiti pažnju u uslovima Bosne i Hercegovine.",
     date: "2026-03-12",
@@ -327,12 +342,17 @@ export const posts: BlogPost[] = [
           "Koliko dugo treba trajati proljetni pregled košnice? U ranom proljeću dovoljan je kratak pregled od 5–7 minuta po košnici. Cilj je brzo utvrditi: ima li matice (svježa jaja), koliko je jaka zajednica (broj pokrivenih ramova) i koliko ima hrane. Dugotrajno otvaranje hladi leglo i stresira pčele — detaljan pregled ostavite za topliji dan.",
           "Šta raditi ako tokom proljetnog pregleda nema matice? Prvo provjerite postoje li svježa jaja (do 3 dana stara, poluprozirna, uspravna u ćeliji) — ako ih ima, matica je tu iako je ne vidite. Ako nema ni jaja ni mladog legla, društvo je bez matice: naručite novu maticu što prije ili spojite zajednicu s jakim susjednim društvom dok je još dovoljno snažno.",
           "Da li je normalno da je košnica slabija u proljeće nego u jesen? Da, to je sasvim normalna pojava. Tokom zime zajednica troši zalihe i gubi pčele koje prirodno uginjavaju. Minimalna proljetna snaga trebala bi biti 3–4 rama pokrivenih pčelama. Košnica s manje od 2 rama je u kritičnom stanju i zahtijeva hitnu intervenciju — spajanje ili uvođenje matice uz intenzivnu prihranu.",
-          "Kada početi sa stimulativnom prihanom pčela u proljeće? Stimulativnu prihranu tečnim sirupom 1:1 počinjete tek kada su noćne temperature stabilno iznad 12°C, obično u aprilu. Ranije od toga koristite pogaču — čvrsti šećer s dodatkom polena ili proteinskog nadomjestka — jer tečni sirup na hladnom može izazvati proliv i ubrzati razvoj nozeme.",
+          "Kada početi sa stimulativnom prihranom pčela u proljeće? Stimulativnu prihranu tečnim sirupom 1:1 počinjete tek kada su noćne temperature stabilno iznad 12°C, obično u aprilu. Ranije od toga koristite pogaču — čvrsti šećer s dodatkom polena ili proteinskog nadomjestka — jer tečni sirup na hladnom može izazvati proliv i ubrzati razvoj nozeme.",
           "Kako prepoznati zdravo leglo tokom proljetnog pregleda? Zdravo leglo je kompaktno — pokrivene ćelije su poklopljene ravnomjerno, blijedo-smeđe voštane kapice bez rupa. Larve su bjelkaste, sjajne i savijene u obliku polumjeseca. Bolesno leglo je raspršeno, kapice su utonule ili probušene, a larve mogu biti tamne, prozirne ili neobičnog oblika.",
           "Šta učiniti sa košnicama koje nisu prezimile? Čak i košnica bez pčela ima vrijednost — med i zalihe koji su ostali koriste se za prihranu živih zajednica, a saće se može reciklirati. Temeljno pregledajte uzrok gubitka: tragovi proljeva ukazuju na nozemu, crvena mrlja na saću i deformisane larve su znaci varoe, potpuna praznoća bez hrane govori o gladi. Razumijevanje uzroka pomaže da se isti gubitak ne ponovi sljedeće zime.",
         ],
       },
     ],
+    cta: {
+      heading: "Trebate novu maticu ili roj?",
+      text: "Matice, rojevi i društva sa našeg pčelinjaka",
+      href: "/proizvodi/matice",
+    },
     relatedSlugs: [
       "vodic-za-pcelarstvo",
       "art-of-extracting-raw-honey",
@@ -341,7 +361,10 @@ export const posts: BlogPost[] = [
   },
   {
     slug: "art-of-extracting-raw-honey",
-    title: "Umetnost Vrcanja Sirovog Meda u Bosni i Hercegovini",
+    seoTitle: "Vrcanje sirovog meda u BiH",
+    seoDescription:
+      "Kada i kako se vrca sirovi med u BiH: priprema, postupak korak po korak, zašto ga ne zagrijavati i kako ga pravilno čuvati.",
+    title: "Umjetnost vrcanja sirovog meda u Bosni i Hercegovini",
     excerpt:
       "Naučite kako pravilno vrcati sirovi med u BiH — od prepoznavanja zrelosti saća i otklapanja do skladištenja. Kompletan vodič za pčelare sa iskustvima iz Bosne.",
     date: "2026-02-28",
@@ -471,6 +494,11 @@ export const posts: BlogPost[] = [
         ],
       },
     ],
+    cta: {
+      heading: "Želite probati sirovi med iz Semberije?",
+      text: "Pogledajte naš domaći med",
+      href: "/proizvodi/med",
+    },
     relatedSlugs: [
       "spring-hive-inspections",
       "vodic-za-pcelarstvo",
@@ -479,8 +507,11 @@ export const posts: BlogPost[] = [
   },
   {
     slug: "znacaj-pcela-u-oprasivanju",
+    seoTitle: "Pčele i oprašivanje voćnjaka",
+    seoDescription:
+      "Kako pčele povećavaju prinos i kvalitet voća, zašto su važne za biodiverzitet i kada se isplati imati vlastita pčelinja društva u voćnjaku.",
     title:
-      "Značaj Pčela u Oprašivanju Voćnjaka i Bašti: Naučna Analiza i Praktične Implikacije",
+      "Značaj pčela u oprašivanju voćnjaka i bašti: analiza i praktični savjeti",
     excerpt:
       "Pčele predstavljaju jedan od najvažnijih bioloških faktora stabilnosti agroekosistema. Saznajte zašto je plansko uključivanje pčelinjih društava u voćnjake i bašte strateška odluka za bolji prinos i kvalitet plodova.",
     date: "2026-01-15",
@@ -619,6 +650,7 @@ export const posts: BlogPost[] = [
       },
     ],
     cta: {
+      heading: "Želite da unaprijedite oprašivanje i osnažite pčelinjak?",
       text: "Pogledajte našu ponudu matica, rojeva i društava",
       href: "/proizvodi/matice",
     },
@@ -630,7 +662,10 @@ export const posts: BlogPost[] = [
   },
   {
     slug: "prezimljavanje-pcela",
-    title: "Prezimljavanje Pčela u Bosni i Hercegovini – Stručni Vodič",
+    seoTitle: "Prezimljavanje pčela u BiH",
+    seoDescription:
+      "Kako pripremiti pčele za zimu u BiH: jaka zimska društva, zalihe hrane, tretman protiv varoe, ventilacija i zimsko gnijezdo.",
+    title: "Prezimljavanje pčela u Bosni i Hercegovini: stručni vodič",
     excerpt:
       "Stručni vodič za prezimljavanje pčela u Bosni i Hercegovini. Savjeti iz prakse Pčelarske farme Ljubojević: tretman varoe, ishrana, ventilacija i sprečavanje zimskih gubitaka.",
     date: "2025-11-08",
@@ -764,6 +799,11 @@ export const posts: BlogPost[] = [
         ],
       },
     ],
+    cta: {
+      heading: "Planirate proširenje pčelinjaka?",
+      text: "Pogledajte naše matice, rojeve i društva",
+      href: "/proizvodi/matice",
+    },
     relatedSlugs: [
       "spring-hive-inspections",
       "vodic-za-pcelarstvo",

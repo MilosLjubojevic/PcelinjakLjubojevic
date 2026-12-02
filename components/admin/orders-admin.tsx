@@ -127,6 +127,7 @@ export function OrdersAdmin({ orders }: { orders: OrderWithItems[] }) {
               <TableHead className="w-16">ID</TableHead>
               <TableHead>Datum</TableHead>
               <TableHead>Kupac</TableHead>
+              <TableHead>Adresa</TableHead>
               <TableHead>Grad</TableHead>
               <TableHead>Telefon</TableHead>
               <TableHead>Ukupno</TableHead>
@@ -145,6 +146,7 @@ export function OrdersAdmin({ orders }: { orders: OrderWithItems[] }) {
                 <TableCell className="font-medium">
                   {order.name} {order.lastname}
                 </TableCell>
+                <TableCell className="text-sm">{order.address}</TableCell>
                 <TableCell>{order.city}</TableCell>
                 <TableCell className="text-sm">{order.phone}</TableCell>
                 <TableCell className="font-medium">
@@ -293,6 +295,15 @@ export function OrdersAdmin({ orders }: { orders: OrderWithItems[] }) {
                     </div>
                   ))}
                 </div>
+              </div>
+
+              <div className="flex items-center justify-between rounded-md bg-muted/40 px-3 py-2 text-sm">
+                <span className="text-muted-foreground">Cijena dostave</span>
+                <span className="font-medium tabular-nums">
+                  {selectedOrder.shipping_cost == null
+                    ? "—"
+                    : `${Number(selectedOrder.shipping_cost).toFixed(2).replace(".", ",")} KM`}
+                </span>
               </div>
 
               <div className="flex items-center justify-between border-t border-border pt-4">

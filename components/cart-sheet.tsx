@@ -2,8 +2,10 @@
 
 import Link from "next/link"
 import Image from "next/image"
-import { useCart, SHIPPING_COST } from "@/lib/cart-context"
-import { parsePrice, formatWeight } from "@/lib/types/database"
+import { useCart } from "@/lib/cart-context"
+import { formatPackages } from "@/lib/shipping"
+import { site } from "@/lib/site-config"
+import { parsePrice, formatWeight, formatKM } from "@/lib/types/database"
 import { BLUR_DATA_URL } from "@/lib/image-utils"
 import { getSerbianItemLabel } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -19,7 +21,7 @@ import { Separator } from "@/components/ui/separator"
 import { Minus, Plus, ShoppingCart, Trash2, ShoppingBag, ArrowRight } from "lucide-react"
 
 export function CartSheet() {
-  const { items, hydrated, totalItems, totalPrice, updateQuantity, removeItem, clearCart } =
+  const { items, hydrated, totalItems, totalPrice, shipping, updateQuantity, removeItem, clearCart } =
     useCart()
 
   return (
@@ -28,18 +30,18 @@ export function CartSheet() {
         <Button
           variant="outline"
           size="icon"
-          className="relative"
-          aria-label="Korpa"
+          className="relative h-10 w-10 rounded-full border-border bg-card"
+          aria-label={hydrated && totalItems > 0 ? `Korpa, ${totalItems} ${getSerbianItemLabel(totalItems)}` : "Korpa"}
         >
-          <ShoppingCart className="h-5 w-5" />
+          <ShoppingCart className="h-[1.15rem] w-[1.15rem]" />
           {hydrated && totalItems > 0 && (
-            <span className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground ring-2 ring-background">
+            <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground ring-2 ring-background">
               {totalItems}
             </span>
           )}
         </Button>
       </SheetTrigger>
-      <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
+      <SheetContent className="flex w-full flex-col gap-0 bg-background p-0 sm:max-w-md">
         {/* Header */}
         <SheetHeader className="px-6 pt-6 pb-4">
           <div className="flex items-center justify-between">
@@ -73,17 +75,17 @@ export function CartSheet() {
               <ShoppingBag className="h-10 w-10 text-muted-foreground/50" />
             </div>
             <div className="text-center">
-              <p className="font-serif text-lg font-medium text-foreground">
-                Korpa je prazna
+              <p className="font-serif text-xl text-foreground">
+                Korpa je još prazna
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Dodajte proizvode iz našeg asortimana
+                Izaberite med ili druge proizvode sa našeg pčelinjaka.
               </p>
             </div>
             <SheetClose asChild>
               <Button variant="outline" asChild>
-                <Link href="/#products">
-                  Pogledaj proizvode
+                <Link href="/#proizvodi">
+                  Pogledajte ponudu
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
@@ -168,7 +170,7 @@ export function CartSheet() {
                               </button>
                             </div>
                             <p className="text-sm font-semibold text-foreground">
-                              {lineTotal.toFixed(2)} KM
+                              {formatKM(lineTotal)}
                             </p>
                           </div>
                         </div>
@@ -188,33 +190,39 @@ export function CartSheet() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm text-muted-foreground">
                   <span>Proizvodi</span>
-                  <span>{totalPrice.toFixed(2)} KM</span>
+                  <span>{formatKM(totalPrice)}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm text-muted-foreground">
-                  <span>Poštarina</span>
-                  <span>{SHIPPING_COST.toFixed(2)} KM</span>
+                  <span>
+                    Dostava ({site.shipping.courier})
+                    {shipping.packages > 1 && ` · ${formatPackages(shipping.packages)}`}
+                  </span>
+                  <span>{shipping.free ? "Besplatna" : formatKM(shipping.fee)}</span>
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between">
                   <span className="text-base font-medium text-foreground">Ukupno</span>
                   <span className="font-serif text-xl font-bold text-primary">
-                    {(totalPrice + SHIPPING_COST).toFixed(2)} KM
+                    {formatKM(totalPrice + shipping.fee)}
                   </span>
                 </div>
               </div>
 
               <SheetClose asChild>
                 <Button
-                  className="mt-4 w-full bg-primary text-primary-foreground hover:bg-primary/90"
+                  className="mt-4 h-12 w-full rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
                   size="lg"
                   asChild
                 >
                   <Link href="/narudzba">
-                    Nastavi na narudžbu
+                    Nastavite na narudžbu
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </Link>
                 </Button>
               </SheetClose>
+              <p className="mt-3 text-center text-xs text-muted-foreground">
+                Plaćanje pouzećem · bez registracije
+              </p>
             </div>
           </>
         )}

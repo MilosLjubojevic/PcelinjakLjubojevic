@@ -3,6 +3,7 @@
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { verifyTurnstile } from "@/lib/turnstile"
+import { priceOrder } from "@/lib/order-pricing"
 
 const orderSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -38,6 +39,8 @@ export async function placeOrder(orderData: unknown) {
 
   const supabase = await createClient()
 
+  const { shippingCost } = await priceOrder(supabase, data.items)
+
   const { data: order, error: orderError } = await supabase
     .from("Orders")
     .insert({
@@ -47,6 +50,7 @@ export async function placeOrder(orderData: unknown) {
       city: data.city,
       phone: data.phone,
       email: data.email,
+      shipping_cost: shippingCost,
       sent: false,
     })
     .select()

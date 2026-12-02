@@ -19,3 +19,7 @@ AGENTS.md
 # Local dev server output
 dev-out.log
 dev-err.log
+
+# Local Claude Code state and transfer junk
+.claude/settings.json
+_to_delete/

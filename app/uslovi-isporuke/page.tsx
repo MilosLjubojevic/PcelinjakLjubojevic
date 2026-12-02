@@ -1,26 +1,34 @@
 import type { Metadata } from "next"
+import { ogDefaults } from "@/lib/seo"
 import Link from "next/link"
 import { SiteHeader } from "@/components/site-header"
 import { SiteFooter } from "@/components/site-footer"
+import { getShippingConfig } from "@/lib/supabase/public"
+import { shippingTierLines } from "@/lib/shipping"
+import { site } from "@/lib/site-config"
 
 export const metadata: Metadata = {
-  title: "Uslovi Isporuke i Povrata | Pčelinjak Ljubojević",
+  title: "Uslovi isporuke i povrata",
   description:
     "Uslovi isporuke, dostave i povrata za narudžbe sa Pčelinjaka Ljubojević — cijena dostave, rokovi, povrat robe.",
   robots: { index: true, follow: true },
+  openGraph: { ...ogDefaults, url: "/uslovi-isporuke" },
   alternates: { canonical: "/uslovi-isporuke" },
 }
 
-export default function UsloviIsporukePage() {
+export const revalidate = 300
+
+export default async function UsloviIsporukePage() {
+  const shippingConfig = await getShippingConfig()
   return (
     <>
       <SiteHeader />
-      <main className="bg-background">
+      <main id="main" className="bg-background pt-[4.5rem]">
         <section className="mx-auto max-w-3xl px-6 py-20 md:py-28">
           <p className="mb-2 text-sm font-medium uppercase tracking-widest text-primary">
             Pravne napomene
           </p>
-          <h1 className="font-serif text-4xl font-bold leading-tight text-foreground md:text-5xl">
+          <h1 className="font-serif text-4xl font-medium leading-tight text-foreground md:text-5xl">
             Uslovi Isporuke i Povrata
           </h1>
           <p className="mt-4 text-muted-foreground">
@@ -29,22 +37,34 @@ export default function UsloviIsporukePage() {
 
           <div className="mt-12 space-y-10 text-foreground/85 leading-relaxed">
             <section>
-              <h2 className="font-serif text-2xl font-bold text-foreground mb-4">
+              <h2 className="font-serif text-2xl font-medium text-foreground mb-4">
                 1. Dostava
               </h2>
               <p className="mb-3">
                 Narudžbe šaljemo jednom sedmično — <strong>svakog utorka</strong>{" "}
-                putem kurirske službe BEx (Bosanskohercegovačka ekspresna pošta).
-                Dostava je dostupna na svim adresama u Bosni i Hercegovini i
-                Srbiji.
+                putem Brze pošte Srpske. Dostava je dostupna na svim adresama
+                u Bosni i Hercegovini.
               </p>
               <ul className="ml-6 list-disc space-y-2">
                 <li>
-                  <strong>Cijena dostave:</strong> 15 KM po narudžbi (fiksna
-                  cijena, bez obzira na težinu paketa)
+                  <strong>Cijena dostave</strong> zavisi od težine narudžbe:
+                  <ul className="ml-6 mt-1 list-disc">
+                    {shippingTierLines(shippingConfig).map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                  Narudžba teža od {String(shippingConfig.tiers[2].max_kg).replace(".", ",")} kg dijeli se na
+                  više paketa: svaki puni paket naplaćuje se po cijeni
+                  najtežeg razreda, a ostatak po razredu u koji spada.
+                  {shippingConfig.freeShippingMin !== null && (
+                    <>
+                      {" "}Narudžbe od {String(shippingConfig.freeShippingMin).replace(".", ",")} KM (cijena
+                      proizvoda) imaju besplatnu dostavu.
+                    </>
+                  )}
                 </li>
                 <li>
-                  <strong>Rok isporuke:</strong> 1–3 radna dana od slanja
+                  <strong>Rok isporuke:</strong> {site.policy.transitDaysMin}–{site.policy.transitDaysMax} radna dana od slanja
                 </li>
                 <li>
                   <strong>Praćenje paketa:</strong> Broj pošiljke dostavljamo
@@ -54,7 +74,7 @@ export default function UsloviIsporukePage() {
             </section>
 
             <section>
-              <h2 className="font-serif text-2xl font-bold text-foreground mb-4">
+              <h2 className="font-serif text-2xl font-medium text-foreground mb-4">
                 2. Plaćanje
               </h2>
               <p>
@@ -65,7 +85,7 @@ export default function UsloviIsporukePage() {
             </section>
 
             <section>
-              <h2 className="font-serif text-2xl font-bold text-foreground mb-4">
+              <h2 className="font-serif text-2xl font-medium text-foreground mb-4">
                 3. Lično preuzimanje
               </h2>
               <p className="mb-3">
@@ -73,14 +93,14 @@ export default function UsloviIsporukePage() {
                 dogovor:
               </p>
               <address className="not-italic space-y-1 text-muted-foreground">
-                <p>Donji Brodac 90, 76300 Bijeljina</p>
+                <p>{site.address.street}, {site.address.postalCode} {site.address.city}</p>
                 <p>
                   Tel:{" "}
-                  <a href="tel:+38766861439" className="text-primary hover:underline">
-                    +387 66 861 439
+                  <a href={site.phones[0].href} className="text-primary hover:underline">
+                    {site.phones[0].display}
                   </a>
                 </p>
-                <p>Radno vrijeme: subota–nedjelja, 10:00–16:00</p>
+                <p>Radno vrijeme: {site.hours.weekend.toLowerCase()}</p>
               </address>
               <p className="mt-3">
                 <strong>Napomena:</strong> Pčelinje matice, rojevi i pčelinja
@@ -90,11 +110,11 @@ export default function UsloviIsporukePage() {
             </section>
 
             <section>
-              <h2 className="font-serif text-2xl font-bold text-foreground mb-4">
+              <h2 className="font-serif text-2xl font-medium text-foreground mb-4">
                 4. Povrat robe
               </h2>
               <p className="mb-3">
-                Prihvatamo povrat robe u roku od <strong>14 dana</strong> od
+                Prihvatamo povrat robe u roku od <strong>{site.policy.returnDays} dana</strong> od
                 datuma prijema, pod sljedećim uslovima:
               </p>
               <ul className="ml-6 list-disc space-y-2">
@@ -116,26 +136,27 @@ export default function UsloviIsporukePage() {
             </section>
 
             <section>
-              <h2 className="font-serif text-2xl font-bold text-foreground mb-4">
+              <h2 className="font-serif text-2xl font-medium text-foreground mb-4">
                 5. Oštećena ili pogrešna roba
               </h2>
               <p>
                 Ukoliko ste primili oštećen ili pogrešan proizvod, kontaktirajte
-                nas u roku od 48 sati od preuzimanja sa fotografijom paketa i
+                nas u roku od {site.policy.damageReportHours} sati od preuzimanja sa fotografijom paketa i
                 sadržaja. Zamijenit ćemo proizvod ili izvršiti povrat novca u
                 cjelosti.
               </p>
             </section>
 
             <section>
-              <h2 className="font-serif text-2xl font-bold text-foreground mb-4">
+              <h2 className="font-serif text-2xl font-medium text-foreground mb-4">
                 6. Kontakt
               </h2>
               <p>Za pitanja u vezi sa narudžbama i isporukom:</p>
               <address className="mt-3 not-italic space-y-1 text-muted-foreground">
-                <p>Tel: <a href="tel:+38766861439" className="text-primary hover:underline">+387 66 861 439</a></p>
-                <p>Tel: <a href="tel:+38765994971" className="text-primary hover:underline">+387 65 994 971</a></p>
-                <p>Email: <a href="mailto:milos.ljubojevic36@gmail.com" className="text-primary hover:underline">milos.ljubojevic36@gmail.com</a></p>
+                {site.phones.map((p) => (
+                  <p key={p.href}>Tel: <a href={p.href} className="text-primary hover:underline">{p.display}</a></p>
+                ))}
+                <p>Email: <a href={`mailto:${site.email}`} className="text-primary hover:underline">{site.email}</a></p>
               </address>
             </section>
           </div>

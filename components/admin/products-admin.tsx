@@ -109,10 +109,13 @@ export function ProductsAdmin({
       return "Dodajte barem jednu opciju cijene sa cijenom i zalihom."
     }
     for (const opt of form.priceOptions) {
-      if (!(parseFloat(opt.size) > 0)) return "Svaka opcija mora imati težinu veću od 0."
+      if (!(parseFloat(opt.size) > 0)) return "Težina ne može biti 0 (npr. 0.2 ili 0.5 kg je u redu)."
       if (!(parseFloat(opt.price) > 0)) return "Svaka opcija mora imati cijenu veću od 0."
       if (opt.stock === undefined || opt.stock === null || opt.stock < 0) {
-        return "Svaka opcija mora imati zalihu (0 ili više)."
+        return "Svaka opcija mora imati zalihu."
+      }
+      if (!editingId && opt.stock === 0) {
+        return "Zaliha ne može biti 0 pri dodavanju novog proizvoda."
       }
     }
     return null
@@ -406,7 +409,6 @@ export function ProductsAdmin({
                 <SelectContent>
                   <SelectItem value="med">Med</SelectItem>
                   <SelectItem value="polen">Polen</SelectItem>
-                  <SelectItem value="matice">Matice</SelectItem>
                 </SelectContent>
               </Select>
             </div>

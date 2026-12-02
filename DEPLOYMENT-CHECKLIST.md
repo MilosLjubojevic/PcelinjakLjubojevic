@@ -2,7 +2,7 @@
 
 ## CRITICAL
 
-- [ ] **Rotate exposed RESEND_API_KEY** — `.env.local` contains a real API key tracked by git. Rotate in Resend dashboard, run `git rm --cached .env.local`, set env vars in Vercel project settings instead.
+- [ ] **Rotate exposed RESEND_API_KEY** — `.env.local` contains a real API key tracked by git. Rotate in Resend dashboard, run `git rm --cached .env.local`, set env vars in the Netlify site settings (Site configuration → Environment variables) instead.
 - [x] **Create `app/error.tsx`** — root error boundary
 - [x] **Create `app/not-found.tsx`** — custom 404 page
 
@@ -21,7 +21,7 @@
 - [x] **Add `type-check` script** to `package.json`
 - [ ] **Create ESLint config** (skipped — uses Next.js defaults)
 - [ ] **Test full checkout flow** — empty cart, validation, success redirect
-- [ ] **Test admin login** on Vercel domain — update Google OAuth redirect URIs
+- [ ] **Test admin login** on the Netlify domain — update Google OAuth redirect URIs
 
 ## LOW
 

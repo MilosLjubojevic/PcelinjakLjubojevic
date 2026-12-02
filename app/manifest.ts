@@ -5,9 +5,9 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Pčelinjak Ljubojević",
     short_name: "Pčelinjak",
     description:
-      "Porodični pčelinjak sa 45 godina tradicije — domaći med, polen, propolis, matična mliječ i pčelinje matice.",
-    theme_color: "#5a7a3a",
-    background_color: "#f5f4f0",
+      "Porodični pčelinjak iz Donjeg Broca kod Bijeljine — domaći med, polen, propolis, matična mliječ, matice i rojevi.",
+    theme_color: "#f7f1e6",
+    background_color: "#f7f1e6",
     display: "standalone",
     start_url: "/",
     icons: [

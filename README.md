@@ -39,7 +39,7 @@ A full-stack e-commerce web application for a commercial beekeeping business bas
 | Database & Auth | Supabase (PostgreSQL + SSR Auth) |
 | Email | Resend |
 | Forms | React Hook Form + Zod |
-| Deployment | Vercel / Netlify |
+| Deployment | Netlify |
 
 ## Getting Started
 
